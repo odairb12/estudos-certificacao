@@ -122,10 +122,6 @@
 :root[data-modo=arcade] .rarity[data-rarity="Épica"]{color:var(--violet);border-color:rgba(167,139,250,.7);background:rgba(167,139,250,.13)}
 :root[data-modo=arcade] .rarity[data-rarity="Lendária"]{color:var(--warn);border-color:rgba(242,193,78,.7);background:rgba(242,193,78,.14)}
 
-/* Abas do topo em caixa de pílulas, como as abas internas da C */
-:root[data-modo=arcade] #grupos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin:18px 0 12px}
-:root[data-modo=arcade] #grupos button{border:0;min-height:44px;padding:0 6px;font-size:13px;white-space:nowrap}
-:root[data-modo=arcade] #grupos button[aria-selected=true]{color:var(--acc-ink)}
 
 /* Jornada Arcade: campanha, poder por seção e chefão */
 :root[data-modo=arcade] .trilha-card{display:none}
@@ -147,9 +143,6 @@
 :root[data-modo=arcade] .collection-count small{color:var(--mut);font-size:17px}
 :root[data-modo=arcade] .d-rarity-legend{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
 
-/* Abas do topo em pílula, como as abas internas da C */
-:root[data-modo=arcade] #grupos button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:999px;font-weight:700}
-:root[data-modo=arcade] #grupos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 :root[data-modo=arcade] .linkb{color:var(--mut)}
 @media(max-width:560px){:root[data-modo=arcade] .c-hud .hud-value{font-size:24px}:root[data-modo=arcade] .c-map .c-reward{display:none}}
 
@@ -231,3 +224,16 @@ html{font-size:100%}
 /* Arcade sem serifada nas questões e números */
 :root[data-modo=arcade]{--serif:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 :root[data-modo=jornada]{--sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+
+/* Estrutura nova: barra inferior, subabas segmentadas e Hoje */
+:root[data-modo=arcade] #grupos{background:#120e2b;border-top-color:var(--line)}
+:root[data-modo=arcade] #grupos button[aria-current=page]{color:var(--acc)}
+:root[data-modo=arcade] #abas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border:0;border-radius:12px;background:var(--surface);margin:12px 0}
+:root[data-modo=arcade] #abas button{border:0;border-radius:9px;min-height:40px;padding:0 6px;color:var(--mut);font-weight:500;background:transparent}
+:root[data-modo=arcade] #abas button[aria-selected=true]{background:var(--surface-2);color:var(--ink);font-weight:600;box-shadow:none}
+:root[data-modo=arcade] #abas button[aria-selected=true]::after{display:none}
+:root[data-modo=arcade] .passos li.atual{background:var(--surface)}
+:root[data-modo=arcade] .hoje-topo .tr i{background:var(--mark)}
+:root[data-modo=arcade] .seq{color:#ffb454;font-weight:600;font-size:13px}
+:root[data-modo=arcade] .ex .oque b{color:var(--mark)}
+:root[data-modo=arcade] .btn{box-shadow:none}
