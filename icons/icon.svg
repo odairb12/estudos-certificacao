@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Estudos para certificações">
+  <rect width="512" height="512" rx="112" fill="#15171c"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#3e4044" stroke-width="6"/>
+  <path d="M188 334h142a52 52 0 0 0 8-104 80 80 0 0 0-152-26 62 62 0 0 0 2 130Z" fill="none" stroke="#fefefe" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="88" r="27" fill="#6c49fe"/>
+  <circle cx="402" cy="172" r="27" fill="#0b8979"/>
+  <circle cx="402" cy="340" r="27" fill="#c13289"/>
+  <circle cx="256" cy="424" r="27" fill="#2462ea"/>
+  <circle cx="110" cy="340" r="27" fill="#d8470f"/>
+  <circle cx="110" cy="172" r="27" fill="#e0a21a"/>
+</svg>

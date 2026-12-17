@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudos para certificações</title>
+<meta name="description" content="Treinos de estudo para certificações de nuvem, com revisão espaçada, modo prova, duelos entre conceitos parecidos e glossário.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#15171c">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#e8eaee);--mut:light-dark(#4f5764,#aeb6c2);--line:light-dark(#e7e9ed,#23262d);--hair:light-dark(#f0f1f4,#1a1d23);--acc:light-dark(#2f54c9,#a9bdff);--serif:Literata,Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+h1{font:400 clamp(32px,6.4vw,46px)/1.08 var(--serif);letter-spacing:-.02em;margin:0 0 12px}
+header p{margin:0;color:var(--mut);max-width:52ch}
+.cert{display:block;text-decoration:none;color:inherit;padding:28px 0;border-bottom:1px solid var(--line)}
+.cert:focus-visible{outline:1.5px solid var(--acc);outline-offset:6px;border-radius:6px}
+.tag{font-size:12px;font-weight:500;color:var(--acc);letter-spacing:.02em}
+.cert h2{font:400 24px/1.25 var(--serif);letter-spacing:-.01em;margin:6px 0 6px}
+.cert:hover h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.cert p{margin:0;color:var(--mut);font-size:14.5px}
+.bar{height:2px;background:var(--hair);margin:18px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.st{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ir{float:right;color:var(--ink);font-size:13.5px}
+footer{color:var(--mut);font-size:12.5px;padding:28px 0 40px}
+:root{--c1:light-dark(#5b3df0,#bdaeff);--c2:light-dark(#0b8a7a,#4fd1bf);--c3:light-dark(#c2338a,#f28cc6);--c4:light-dark(#1d4ed8,#93b4ff);--c5:light-dark(#d9480f,#ff9a66);--c6:light-dark(#a16207,#f2c14e)}
+header .wrap{display:flex;gap:28px;align-items:center;justify-content:space-between}
+.capa{flex:none;width:150px;height:150px}
+.capa .giro{transform-origin:60px 60px;animation:gira 50s linear infinite}
+.capa .giro2{transform-origin:60px 60px;animation:gira 30s linear infinite reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media(max-width:600px){header .wrap{flex-direction:column-reverse;align-items:flex-start}.capa{width:96px;height:96px}}
+.cert{display:flex;gap:22px;align-items:center;border-radius:18px;padding:24px;margin:24px 0;border:1px solid var(--line);transition:transform .2s,box-shadow .2s,border-color .2s}
+.cert:hover{transform:translateY(-3px);border-color:var(--c4);box-shadow:0 18px 36px -22px var(--c4)}
+.cert .tx{flex:1}
+.anel{flex:none}
+.anel .md{transition:stroke-dasharray .6s}
+.cores{display:flex;gap:5px;margin:14px 0 8px}.cores i{flex:1;height:4px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){.capa .giro,.capa .giro2{animation:none}}
+.wid{display:flex;gap:22px;align-items:center;border-radius:18px;padding:24px;margin:8px 0 24px;background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 10%,transparent),color-mix(in srgb,var(--c3) 10%,transparent));border:1px solid color-mix(in srgb,var(--c1) 25%,var(--line))}
+.wid .tx{flex:1}
+.wid h2{font:400 22px/1.25 var(--serif);margin:4px 0 6px}
+.wid p{margin:0 0 10px;color:var(--mut);font-size:14.5px}
+.wid ol{margin:0 0 12px;padding-left:20px;font-size:14.5px}.wid li{margin:4px 0}
+.wid .nota{font-size:12.5px;color:var(--mut);margin:0}
+.wid a{color:var(--c1);font-weight:500}
+.cel{flex:none;width:96px;height:auto}
+.cel .tk{animation:pisca 2.4s ease-in-out infinite}
+@keyframes pisca{0%,60%,100%{opacity:.35}30%{opacity:1}}
+@media(max-width:600px){.cert{flex-direction:column;align-items:flex-start}.cert .tx{width:100%}.wid{flex-direction:column;align-items:flex-start}.cel{width:72px}}
+@media (prefers-reduced-motion:reduce){.cel .tk{animation:none;opacity:1}}
+.app{background:linear-gradient(135deg,color-mix(in srgb,var(--c4) 12%,transparent),color-mix(in srgb,var(--c2) 12%,transparent));border-color:color-mix(in srgb,var(--c4) 30%,var(--line))}
+.icone{flex:none;width:88px;height:88px;border-radius:22px;box-shadow:0 14px 30px -14px #15171c}
+.inst{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--c4);color:#fff;font:600 15px var(--sans);cursor:pointer;margin:2px 0 10px;transition:transform .12s}
+.inst:active{transform:scale(.96)}
+.ok-app{color:var(--c2);font-weight:600;font-size:14.5px;margin:0 0 10px}
+@media(max-width:600px){.icone{width:68px;height:68px;border-radius:17px}}
+
+/* Layout compacto: tudo numa tela */
+[hidden]{display:none!important}
+header{padding:18px 0 14px}
+header .wrap{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px}
+.capa{width:56px!important;height:56px!important;order:-1}
+h1{font-size:clamp(22px,4vw,30px);margin:0 0 2px}
+header p{font-size:13px;line-height:1.45}
+.cert{flex-direction:row!important;align-items:center!important;gap:14px;padding:14px 16px;margin:14px 0 10px}
+.cert .tx{width:auto!important}
+.anel{width:62px;height:62px}
+.cert h2{font-size:18px;margin:2px 0 2px}
+.cert p{font-size:13.5px;line-height:1.5}
+.cores{margin:10px 0 6px}.cores i{height:4px}
+.legenda-cores{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--mut)}
+.legenda-cores li{display:flex;align-items:center;gap:5px}.legenda-cores i{width:8px;height:8px;border-radius:50%;flex:none}
+.cert{box-shadow:0 16px 34px -24px var(--c4)}
+.mini{opacity:.92}.mini h2{font-size:14.5px}
+.st{font-size:12.5px}
+.mini{border-radius:14px;margin:10px 0;border:1px solid var(--line)}
+.mini.app{background:linear-gradient(135deg,color-mix(in srgb,var(--c4) 10%,transparent),color-mix(in srgb,var(--c2) 10%,transparent));border-color:color-mix(in srgb,var(--c4) 28%,var(--line))}
+.mini.wd{background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 8%,transparent),color-mix(in srgb,var(--c3) 8%,transparent));border-color:color-mix(in srgb,var(--c1) 22%,var(--line))}
+.topo,.mini>summary{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.mini>summary{cursor:pointer;list-style:none}.mini>summary::-webkit-details-marker{display:none}
+.ic{flex:none;width:40px;height:40px;border-radius:11px}
+.mini .tx{flex:1}
+.mini h2{font:500 15px/1.3 var(--sans);margin:0}
+.sub{font-size:13px;color:var(--mut);margin:1px 0 0;line-height:1.4}
+.seta{flex:none;color:var(--mut);font-size:20px;line-height:1;transition:transform .2s}
+details[open]>summary .seta{transform:rotate(90deg)}
+.inst{min-height:38px;padding:0 14px;font-size:13.5px;margin:0;flex:none}
+.ok-app{font-size:12.5px;margin:2px 0 0}
+.como>summary{list-style:none;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:space-between;padding:0 14px 12px 66px;font-size:13px;color:var(--mut)}
+.como>summary::-webkit-details-marker{display:none}
+.corpo{padding:0 14px 12px 66px;font-size:13.5px}
+.corpo p{margin:0 0 8px;color:var(--mut)}.corpo ol{margin:0 0 8px;padding-left:18px}.corpo li{margin:3px 0}
+.corpo .nota{font-size:12px}.corpo a{color:var(--c1);font-weight:500}
+footer{padding:14px 0 20px;font-size:12px}
+@media(max-width:600px){.corpo,.como>summary{padding-left:14px}.capa{width:46px!important;height:46px!important}header p{font-size:12.5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Estudos para certificações</h1>
+  <p>Revisão espaçada, duelos, cartas e missões. O progresso fica salvo neste navegador.</p></div>
+  <svg class="capa" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="1"/><circle cx="60" cy="60" r="36" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><path d="M41 72a14 14 0 0 1 1.4-27.9A19.5 19.5 0 0 1 79 47a12.5 12.5 0 0 1 0 25z" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/><g class="giro"><circle cx="60" cy="6" r="5.5" fill="var(--c1)"/><circle cx="106.8" cy="33" r="5.5" fill="var(--c2)"/><circle cx="106.8" cy="87" r="5.5" fill="var(--c3)"/><circle cx="60" cy="114" r="5.5" fill="var(--c4)"/><circle cx="13.2" cy="87" r="5.5" fill="var(--c5)"/><circle cx="13.2" cy="33" r="5.5" fill="var(--c6)"/></g><g class="giro2"><circle cx="60" cy="24" r="3" fill="var(--c4)"/><circle cx="96" cy="60" r="3" fill="var(--c3)"/><circle cx="24" cy="60" r="3" fill="var(--c2)"/></g></svg>
+</div></header>
+<main class="wrap" id="list"></main>
+<section class="wrap" aria-labelledby="at"><div class="mini app">
+  <div class="topo"><img class="ic" src="/icons/icon.svg" alt="" width="40" height="40">
+  <div class="tx"><h2 id="at">Instale como app no celular</h2><p class="sub">Ícone na tela inicial, tela cheia e funciona sem internet.</p><p class="ok-app" id="jaApp" hidden>Você já está usando o app.</p></div>
+  <button class="inst" id="instalar" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar</button></div>
+  <details class="como" id="passos"><summary><span>Como instalar</span><span class="seta">›</span></summary><div class="corpo">
+  <ol><li><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li><b>iPhone (Safari):</b> botão <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>.</li></ol>
+  <p class="nota">Não precisa de loja nem de conta. No Android, o app usa o mesmo progresso do Chrome; toque e segure o ícone para ir direto ao Treino da CDL. No iPhone, o app guarda um progresso separado do Safari: use "Copiar progresso" no Safari e "Colar progresso" no app.</p></div></details>
+</div></section>
+<section class="wrap" aria-labelledby="wt"><details class="mini wd">
+  <summary><svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="3" width="18" height="34" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.6"/><rect x="14" y="9" width="12" height="9" rx="2" fill="color-mix(in srgb,var(--c4) 25%,transparent)"/><rect x="14.5" y="20" width="5" height="5" rx="1.5" fill="var(--c4)"/><rect x="20.5" y="20" width="5" height="5" rx="1.5" fill="color-mix(in srgb,var(--c4) 35%,transparent)"/><circle cx="16" cy="30" r="1.6" fill="var(--c2)"/><circle cx="20" cy="30" r="1.6" fill="var(--c3)"/><circle cx="24" cy="30" r="1.6" fill="var(--c5)"/></svg>
+  <div class="tx"><h2 id="wt">Widget do Claude (Android, opcional)</h2><p class="sub">Opcional, no Android. Abre só na conta de quem o criou.</p></div><span class="seta">›</span></summary>
+  <div class="corpo"><p>Você toca no serviço certo e vê a regra que separa os dois, na cor da seção.</p>
+  <ol><li>Abra no app do Claude (Android 12 ou mais novo) a conversa em que o widget foi criado, ou o link abaixo.</li><li>No cartão do widget, toque em <b>Add to home screen</b>.</li><li>Escolha o tamanho e o lugar na tela inicial.</li></ol>
+  <p class="nota">O widget roda dentro do app do Claude, por isso não dá para instalá-lo por este site. <a href="https://claude.ai/artifact/3zkU8pRHXsnzF7d46yziiU">Abrir o widget no Claude</a> (abre só na conta de quem o criou).</p></div>
+</details></section>
+<footer class="wrap">Questões escritas para estudo, não tiradas das provas oficiais.</footer>
+<script>
+{
+/* Para adicionar uma certificação: crie a pasta (ex.: /ace/index.html) e inclua uma linha aqui.
+   chave = chave do localStorage que a página da certificação usa; total = número de questões. */
+const CERTS = [
+  {pasta:"cdl", sigla:"CDL", nome:"Google Cloud Digital Leader", desc:"Guia de prova de agosto de 2026: transformação digital, dados, IA, infraestrutura, segurança e operações.", chave:"cdl_estudo_v3", total:105}
+];
+const prog = c => { try{ const s=JSON.parse(localStorage.getItem(c.chave)||"null"); if(!s||!s.card) return null;
+  const cs=Object.values(s.card); return {dom:cs.filter(x=>x.box>=3).length, vistas:cs.length, venc:cs.filter(x=>x.due<=Date.now()).length, resp:Object.keys(s.ans||{}).length}; }catch(e){ return null; } };
+document.getElementById("list").innerHTML = CERTS.map(c=>{ const p=prog(c);
+  const pc=p?p.dom/c.total:0, C=2*Math.PI*30;
+  return `<a class="cert" href="${c.pasta}/"><svg class="anel" width="62" height="62" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="g${c.pasta}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".5" stop-color="var(--c4)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs><circle cx="36" cy="36" r="30" fill="none" stroke="var(--hair)" stroke-width="6"/><circle class="md" cx="36" cy="36" r="30" fill="none" stroke="url(#g${c.pasta})" stroke-width="6" stroke-linecap="round" stroke-dasharray="${Math.max(pc*C,0.01)} ${C}" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle" style="font:500 15px var(--sans);fill:var(--ink)">${Math.round(pc*100)}%</text></svg>
+  <div class="tx"><span class="tag">${c.sigla}</span><h2>${c.nome}</h2><p>${c.desc}</p>
+  <div class="cores" aria-hidden="true">${[1,2,3,4,5,6].map(k=>`<i style="background:var(--c${k})"></i>`).join("")}</div>
+  <ul class="legenda-cores" aria-label="Seções da prova">${["Transformação digital","Dados","IA","Infraestrutura","Segurança","Operações"].map((n,k)=>`<li><i style="background:var(--c${k+1})"></i>${n}</li>`).join("")}</ul>
+  <div class="st">${p?`${p.dom} de ${c.total} dominadas · ${p.vistas} vistas · ${p.venc} revisões vencidas`:`${c.total} questões · ainda não iniciado`}<span class="ir">${p&&p.resp>0?"Continuar":"Começar"} →</span></div></div></a>`; }).join("");
+/* App instalável: guarda o site no aparelho e mostra o botão de instalar quando o navegador permite. */
+if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+const bt=document.getElementById("instalar"); let pedido=null;
+const instalado=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(instalado()){ document.getElementById("jaApp").hidden=false; document.getElementById("passos").hidden=true; }
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); pedido=e; bt.hidden=false; });
+bt.onclick=async()=>{ if(!pedido) return; pedido.prompt(); await pedido.userChoice.catch(()=>{}); pedido=null; bt.hidden=true; };
+addEventListener("appinstalled",()=>{ bt.hidden=true; document.getElementById("jaApp").hidden=false; });
+}
+</script>
+</body>
+</html>

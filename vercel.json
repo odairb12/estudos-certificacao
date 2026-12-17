@@ -1,0 +1,40 @@
+{
+  "rewrites": [
+    {
+      "source": "/cdl/treino",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/prova",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/questoes",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/questoes/:n(\\d+)",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/duelos",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/missoes",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/cartas",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/progresso",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/glossario",
+      "destination": "/cdl/index.html"
+    }
+  ]
+}
