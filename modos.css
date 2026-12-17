@@ -122,6 +122,31 @@
 :root[data-modo=arcade] .rarity[data-rarity="Épica"]{color:var(--violet);border-color:rgba(167,139,250,.7);background:rgba(167,139,250,.13)}
 :root[data-modo=arcade] .rarity[data-rarity="Lendária"]{color:var(--warn);border-color:rgba(242,193,78,.7);background:rgba(242,193,78,.14)}
 
+/* Abas do topo em caixa de pílulas, como as abas internas da C */
+:root[data-modo=arcade] #grupos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin:18px 0 12px}
+:root[data-modo=arcade] #grupos button{border:0;min-height:44px;padding:0 6px;font-size:13px;white-space:nowrap}
+:root[data-modo=arcade] #grupos button[aria-selected=true]{color:var(--acc-ink)}
+
+/* Jornada Arcade: campanha, poder por seção e chefão */
+:root[data-modo=arcade] .trilha-card{display:none}
+:root[data-modo=arcade] .section-head{font-family:var(--sans);font-size:21px;font-weight:800;margin:30px 0 14px}
+:root[data-modo=arcade] .lede{color:var(--mut);font-size:16px;line-height:1.6;margin:0 0 26px;max-width:600px}
+:root[data-modo=arcade] .domain-list{display:grid;gap:16px;margin:6px 0 26px}
+:root[data-modo=arcade] .domain-head{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+:root[data-modo=arcade] .domain-dot{width:11px;height:11px;border-radius:3px;background:var(--sc);flex:none;align-self:center}
+:root[data-modo=arcade] .domain-name{font-weight:700;font-size:15.5px}
+:root[data-modo=arcade] .domain-pct{margin-left:auto;font-weight:800;color:var(--mut)}
+:root[data-modo=arcade] .domain-track{height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+:root[data-modo=arcade] .domain-fill{height:100%;background:var(--sc);border-radius:99px;box-shadow:0 0 12px var(--sc)}
+:root[data-modo=arcade] .weak-card{border-color:var(--acc);background:rgba(46,230,168,.10);border-radius:18px;padding:22px;margin-top:8px}
+:root[data-modo=arcade] .weak-card p{color:var(--ink);opacity:.9}
+
+/* Coleção Arcade */
+:root[data-modo=arcade] .collection-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+:root[data-modo=arcade] .collection-count{font:800 34px/1.1 var(--sans)}
+:root[data-modo=arcade] .collection-count small{color:var(--mut);font-size:17px}
+:root[data-modo=arcade] .d-rarity-legend{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+
 /* Abas do topo em pílula, como as abas internas da C */
 :root[data-modo=arcade] #grupos button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:999px;font-weight:700}
 :root[data-modo=arcade] #grupos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}

@@ -189,7 +189,7 @@ function registrar(i, sel, conf){
   const pts = APOSTA[conf][ok?0:1];
   const a = {sel:[...sel], ok, conf, pts};
   st.pts += pts; st.cal[conf].t++; if(ok) st.cal[conf].c++;
-  if(ok) st.xp += conf===0?15:10; tocaSequencia();
+  if(ok) st.xp += 10; tocaSequencia();
   if(st.cfg.mv){
     const erradas=[...Q[i].o.keys()].filter(o=>!certo(i,o));
     const alvo = sel.find(o=>!certo(i,o)) ?? erradas[Math.floor(Math.random()*erradas.length)];
@@ -304,7 +304,7 @@ function treino(){
     ligarFerramentas(); return;
   }
   const i=tr.fila[tr.pos], a=tr.cur;
-  el.innerHTML=`<div class="card">${arcadeTreino(tr)}<div class="row" style="margin:0 0 6px"><span class="note">Item ${tr.pos+1} de ${tr.fila.length} · ${st.pts} pontos</span><button class="btn g sm" id="fimTr">Encerrar treino</button></div>
+  el.innerHTML=`<div class="card">${arcadeTreino(tr)}<div class="row" style="margin:0 0 6px"><span class="note">Rodada ${tr.pos+1} de ${tr.fila.length} · +10 XP por acerto</span><button class="btn g sm" id="fimTr">Encerrar treino</button></div>
     <div class="bar"><i style="width:${Math.round(tr.pos/tr.fila.length*100)}%"></i></div>
     ${questaoHTML(i,a,a?a.sel:tmp)}
     ${a&&!aguardandoMotivo(a)?`<div class="row"><span></span><button class="btn" id="proxTr">Próxima →</button></div>`:""}</div>`+ferramentas();
@@ -652,12 +652,13 @@ function missoes(){
         return `<li class="${fim?"feita":prox?"proxima":trav?"travada":""}"><span class="passo" aria-hidden="true">${fim?"✓":k+1}</span><div class="tx"><b>${m.nome}</b> <span class="note">· ${estado}</span><br><span class="note">${m.sub}</span></div>${trav?cadeado():""}</li>`; }).join("")}</ol>
       ${proxima?`<div class="destaque-prox"><p class="note" style="margin:0">Próxima missão</p><h3 style="margin:4px 0 6px">${proxima.nome}</h3><p>${proxima.intro}</p><div class="row"><button class="btn" data-mi="${proxima.id}">${st.mi[proxima.id]&&st.mi[proxima.id].pos>0&&!st.mi[proxima.id].falhou?"Continuar a missão":"Começar a missão"}</button></div></div>`:""}
       </div>`;
-    el.innerHTML=carreiraHTML()+trilha+`<div class="card"><h2>Cenários para decidir</h2><p class="note">Uma empresa fictícia atravessa várias seções da prova. Cada decisão abre a próxima situação. As missões não mexem na revisão espaçada, mas contam para a sua carreira.</p></div>`+
+    el.innerHTML=arcJornada()+carreiraHTML()+trilha.replace('<div class="card"><h2>Sua trilha de missões</h2>','<div class="card trilha-card"><h2>Sua trilha de missões</h2>')+`<div class="card"><h2>Cenários para decidir</h2><p class="note">Uma empresa fictícia atravessa várias seções da prova. Cada decisão abre a próxima situação. As missões não mexem na revisão espaçada, mas contam para a sua carreira.</p></div>`+
     M.map(m=>{ const s2=st.mi[m.id]; const fim=s2&&s2.pos>=m.p.length; const travada=travadaDe(m);
       return `<div class="card ${travada?"trava":""}"><div class="mhead">${logo(m.id)}<h3>${m.nome}</h3></div><p class="note" style="margin:2px 0 8px">${m.sub}</p><p>${m.intro}</p>
       <p class="note">${m.p.length} decisões · seções ${[...new Set(m.p.map(x=>x.s))].sort().join(", ")}${m.vidas?` · ${m.vidas} erros tolerados`:""}${s2&&s2.fins?` · melhor resultado: ${s2.best} de ${m.p.length}`:""}</p>
       <div class="row">${travada?`<span class="note">Liberada no cargo de ${CARGOS[m.cargo].n}.</span>`:`<button class="btn" data-mi="${m.id}" aria-label="${s2&&s2.pos>0&&!fim&&!s2.falhou?"Continuar":"Começar"}: ${esc(m.nome)}">${s2&&s2.pos>0&&!fim&&!s2.falhou?"Continuar":"Começar"}: ${m.nome}</button>`}</div></div>`; }).join("");
-    el.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mi, m=M.find(x=>x.id===id), s2=st.mi[id];
+    const gt=el.querySelector("[data-go-t]"); if(gt) gt.onclick=()=>{ msg=""; aba("t"); };
+  el.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mi, m=M.find(x=>x.id===id), s2=st.mi[id];
       if(!s2 || s2.pos>=m.p.length || s2.falhou) st.mi[id]={pos:0, resp:[], ord:m.p.map(p2=>shuffle([...p2.o.keys()])), fins:s2?s2.fins:0, best:s2?s2.best:0, vidas:m.vidas||0, falhou:false};
       st.mc=id; salvar(); render(); window.scrollTo(0,0); });
     return;
@@ -693,7 +694,7 @@ function missoes(){
   el.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.mo; s.resp[s.pos]=o; anunciar(o===0?"Boa decisão.":"Decisão errada."); if(o!==0 && m.vidas){ s.vidas--; } salvar(); render(); });
   const nx=$("miProx"); if(nx) nx.onclick=()=>{
     if(m.vidas && s.vidas<=0){ s.falhou=true; salvar(); render(); window.scrollTo(0,0); return; }
-    s.pos++; if(s.pos>=m.p.length){ s.fins++; s.best=Math.max(s.best, s.resp.filter(x=>x===0).length); checar(); } salvar(); render(); window.scrollTo(0,0); };
+    s.pos++; if(s.pos>=m.p.length){ if(!s.fins) st.xp+=100; s.fins++; s.best=Math.max(s.best, s.resp.filter(x=>x===0).length); checar(); } salvar(); render(); window.scrollTo(0,0); };
   $("miSair").onclick=()=>{ st.mc=null; salvar(); render(); };
 }
 
@@ -717,7 +718,9 @@ function cartas(){
       return `<h3 class="grupo-h s${sec}"><span class="sech">${ico(+sec,18)}<b>Seção ${sec}: ${S[sec]}</b></span> <span class="note">${reveladas} de ${doGrupo.length} reveladas</span></h3><div class="album" style="padding-top:8px">${doGrupo.map(cartaHTML).join("")}</div>`;
     }).join("");
   };
-  el.innerHTML=`<div class="card"><h2>Cartas de serviços</h2><p>${livres} de ${C.length} cartas reveladas.</p>
+  el.innerHTML=`<div class="card"><p class="kicker">Coleção</p><div class="collection-head"><span class="collection-count">${livres} <small>de ${C.length} cartas</small></span></div>
+    <p class="lede">Colecionáveis com raridade: comum, rara, épica e lendária. As silhuetas mostram o que ainda falta caçar, e como.</p>
+    <div class="d-rarity-legend"><span class="chip">Comum</span><span class="chip xp">Rara</span><span class="chip" style="color:var(--violet)">Épica</span><span class="chip hot">Lendária</span></div>
     <div class="tr" style="margin:10px 0 6px"><i style="width:${livres/C.length*100}%"></i></div>
     <p class="note">Cada carta é um serviço ou conceito. Ela se revela quando você acerta com confiança todas as questões ligadas a ela. A carta mostra quando usar, quando não usar e com quem ele costuma ser confundido.</p>
     <div class="busca-linha"><input type="search" id="buscaCartas" placeholder="Buscar carta: BigQuery, IAM…" aria-label="Buscar carta" value="${esc(buscaCartas)}"><button class="btn g sm" id="cartasLimparTopo" ${buscaCartas?"":"hidden"}>Limpar busca</button></div></div>
@@ -936,6 +939,23 @@ function secaoStats(){ return Object.keys(S).map(s=>{ const qs=Q.map((_,i)=>i).f
   return {s:+s, n:S[s], qs:qs.length, d, xp:acertos*10, pct:qs.length?Math.round(d/qs.length*100):0}; }); }
 function arcadeTreino(tr){ const sec=Q[tr.fila[Math.min(tr.pos,tr.fila.length-1)]].s, on=Math.round(tr.pos/tr.fila.length*10);
   return `<div class="arc-treino"><span class="c-battle-tag">Batalha rápida · ${esc(S[sec])}</span><div class="c-timer" aria-hidden="true">${Array.from({length:10},(_,j)=>`<span class="${j<on?"on":""}"></span>`).join("")}</div></div>`; }
+function arcJornada(){
+  const feita=m=>!!(st.mi[m.id]&&st.mi[m.id].fins>0), trav=m=>m.cargo&&st.lv<m.cargo;
+  const prox=M.find(m=>!feita(m)&&!trav(m));
+  const secs=secaoStats(), fraca=secs.filter(x=>x.pct<100).sort((a,b)=>a.pct-b.pct)[0]||secs[0];
+  const fases=M.map((m,k)=>{ const fim=feita(m), t=trav(m), cur=prox&&m.id===prox.id, sec=m.p[0].s;
+    const cls=fim?"done":cur?"current":t?"locked":"";
+    const meta=fim?"Vencida":t?`Bloqueada · liberada no cargo de ${esc(CARGOS[m.cargo].n)}`:cur?"Próxima missão":"A fazer";
+    return `<li class="${cls} s${sec}"><span class="c-node">${fim?"✓":k+1}</span><div><div class="c-phase-name">Missão ${k+1} · ${esc(m.nome)}</div><div class="c-phase-meta">${meta}</div></div><span class="c-reward">${fim?"+100 XP":t?"":"+100 XP"}</span></li>`; }).join("");
+  const poder=secs.map(x=>`<div class="domain-item s${x.s}"><div class="domain-head"><span class="domain-dot"></span><span class="domain-name">${esc(x.n)}</span><span class="domain-pct">${x.pct}%</span></div><div class="domain-track"><div class="domain-fill" style="width:${x.pct}%"></div></div></div>`).join("");
+  return `<div class="card arc-jornada"><p class="kicker">Campanha</p><h2 class="screen-title">Suas missões no mapa</h2>
+    <p class="lede">Missões como fases, poder por seção em barras brilhantes e o chefão da semana identificado com recompensa.</p>
+    <ol class="c-map">${fases}</ol>
+    <h3 class="section-head">Poder por seção</h3><div class="domain-list">${poder}</div>
+    <div class="card weak-card"><p class="kicker">Chefão da semana</p><h3>${esc(fraca.n)}, ${fraca.pct}% de poder</h3>
+      <p>O elo mais fraco da campanha. Derrote 10 questões desta seção e leve o bônus de recuperação.</p>
+      <button class="btn" data-go-t>Enfrentar agora</button></div></div>`;
+}
 function inicio(){
   const el=$("vi"), k=st.lv, dom=Object.keys(st.card).filter(i=>st.card[i].box>=3).length;
   const base=xpNivel(k), prox=xpNivel(k+1), pct=Math.max(0,Math.min(100,Math.round((st.xp-base)/(prox-base)*100)));
@@ -943,7 +963,7 @@ function inicio(){
   const cv=C.filter(c=>st.cv[c.id]), ult=cv[cv.length-1];
   el.innerHTML=`
     <p class="kicker">Google Cloud Digital Leader · modo campanha</p>
-    <h2 class="screen-title">Pronto para a próxima fase?</h2>
+    <h2 class="screen-title">Pronto para a próxima fase${st.nome?", "+esc(st.nome):""}?</h2>
     <div class="c-hud">
       <div class="c-hud-card"><div class="hud-label">Nível</div><div class="hud-value hud-lvl">${k+1}</div><div class="hud-sub">${esc(CARGOS[k].n)}</div></div>
       <div class="c-hud-card"><div class="hud-label">XP total</div><div class="hud-value hud-xp">${st.xp}</div><div class="hud-sub">${prox>st.xp?`Faltam ${prox-st.xp} XP`:"Nível máximo"}</div></div>
