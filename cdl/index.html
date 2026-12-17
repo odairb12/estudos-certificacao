@@ -324,6 +324,19 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
 .fmt{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .fmt span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mut)}
 
+.rodape{padding:8px 0 40px;text-align:center}
+.linkb{background:none;border:0;color:var(--mut);font-size:13.5px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px}
+#grupos{gap:8px;margin-top:14px;border-bottom:0;padding-bottom:6px}
+#grupos button{border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:38px;margin:0;font-weight:600;font-size:13.5px}
+#grupos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#241a04}
+#abas.oculta{display:none}
+.lvl{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#241a04;background:var(--acc);padding:4px 10px;border-radius:999px}
+.hero2{display:flex;align-items:center;gap:20px}
+.big2{font:800 40px/1 var(--sans);display:block}
+.big2 small{font-size:18px;color:var(--mut);font-weight:600}
+.dp{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.dp:last-child{border-bottom:0}
+.dp .ln{flex:1}.dp .ln b{font-size:14.5px;font-weight:600}
 </style>
 <link rel="stylesheet" href="/modos.css?v=3">
 <script src="/modos.js?v=2"></script>
@@ -338,19 +351,24 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
   <div data-seletor-modo></div>
 </div></header>
 <div class="navw" id="navw"><button class="navseta esq" id="navEsq" aria-label="Ver abas anteriores">‹</button><button class="navseta dir" id="navDir" aria-label="Ver mais abas">›</button><div class="wrap">
-<nav id="abas" role="tablist" aria-label="Áreas do curso">
+<nav id="grupos" role="tablist" aria-label="Áreas principais">
+  <button id="gi" role="tab" data-grupo="i" aria-selected="false" tabindex="-1">Início</button>
+  <button id="gt" role="tab" data-grupo="t" aria-selected="true" tabindex="0">Treino</button>
+  <button id="gj" role="tab" data-grupo="j" aria-selected="false" tabindex="-1">Jornada</button>
+  <button id="gc" role="tab" data-grupo="c" aria-selected="false" tabindex="-1">Cartas</button>
+</nav>
+<nav id="abas" role="tablist" aria-label="Seções do grupo">
   <button id="bt" role="tab" aria-selected="true" aria-controls="vt" tabindex="0">Treino do dia</button>
   <button id="bx" role="tab" aria-selected="false" aria-controls="vx" tabindex="-1">Prova</button>
   <button id="bq" role="tab" aria-selected="false" aria-controls="vq" tabindex="-1">Questões</button>
   <button id="bd" role="tab" aria-selected="false" aria-controls="vd" tabindex="-1">Duelos</button>
   <button id="bm" role="tab" aria-selected="false" aria-controls="vm" tabindex="-1">Missões</button>
-  <button id="bc" role="tab" aria-selected="false" aria-controls="vc" tabindex="-1">Cartas</button>
   <button id="bp" role="tab" aria-selected="false" aria-controls="vp" tabindex="-1">Progresso</button>
-  <button id="bg" role="tab" aria-selected="false" aria-controls="vg" tabindex="-1">Glossário</button>
 </nav>
 </div></div>
 
 <main class="wrap">
+  <section id="vi" class="view hide" role="tabpanel" aria-labelledby="gi" tabindex="0"></section>
   <section id="vt" class="view" role="tabpanel" aria-labelledby="bt" tabindex="0"></section>
   <section id="vx" class="view hide" role="tabpanel" aria-labelledby="bx" tabindex="0"></section>
   <section id="vq" class="view hide" role="tabpanel" aria-labelledby="bq" tabindex="0"></section>
@@ -368,11 +386,12 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
 </main>
 
 
+<footer class="rodape wrap"><button id="bg" class="linkb" aria-controls="vg">Glossário completo</button></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="anuncio" class="sr-only" role="status" aria-live="polite"></div>
 <script src="/cdl/dados.js?v=5"></script>
 <script src="/cdl/extra.js?v=7"></script>
 <script src="/cdl/visual.js?v=9"></script>
-<script src="/cdl/app.js?v=10"></script>
+<script src="/cdl/app.js?v=11"></script>
 </body>
 </html>

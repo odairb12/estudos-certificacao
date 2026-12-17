@@ -923,9 +923,33 @@ function glossario(){
   $("gl").innerHTML=`<p class="note">${it.length} de ${termos.length} termos</p>`+grupos;
 }
 
+
+/* ---------- Início: resumo e próximo passo ---------- */
+function inicio(){
+  const el=$("vi"), cs=st.card, dom=Object.keys(cs).filter(i=>cs[i].box>=3).length, k=st.lv, prox=CARGOS[k+1], pend=pendentes().length;
+  const pct=Q.length?Math.round(dom/Q.length*100):0, R=40, C=2*Math.PI*R;
+  const trilha=Object.keys(S).map(s=>{ const qs=Q.map((_,i)=>i).filter(i=>Q[i].s==+s), d=qs.filter(i=>cs[i]&&cs[i].box>=3).length;
+    return `<div class="dp s${s}"><span class="sech">${ico(+s,20)}</span><div class="ln"><b>${S[s]}</b><div class="tr"><i style="width:${qs.length?d/qs.length*100:0}%"></i></div></div><span class="lv">${d}/${qs.length}</span></div>`; }).join("");
+  el.innerHTML=`
+    <div class="card"><span class="lvl">Nível ${k+1}</span> <b>${CARGOS[k].n}</b> <span class="lv">${st.pts} pts</span></div>
+    <div class="card hero2" role="img" aria-label="${dom} de ${Q.length} questões dominadas">
+      <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="${R}" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="52" cy="52" r="${R}" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/></svg>
+      <div><span class="big2">${dom}<small>/${Q.length}</small></span><p class="note">questões dominadas</p></div>
+    </div>
+    <div class="card"><p class="pq">Próximo passo</p>
+      <h2>${pend?`Revisar ${pend} ${pend>1?"questões":"questão"} de hoje`:"Sem revisões pendentes hoje"}</h2>
+      <p class="note">${prox?`Próximo cargo: <b>${prox.n}</b>.`:"Você chegou ao topo da carreira."}</p>
+      <button class="btn" id="irTreino">Ir para o treino</button></div>
+    <div class="card"><p class="pq">Trilha por seção</p>${trilha}</div>`;
+  $("irTreino").onclick=()=>{ msg=""; aba("t"); };
+}
+
 /* ---------- Abas e rotas ---------- */
-const ABAS = ["t","x","q","d","m","c","p","g"];
-const ROTAS = {t:"treino",x:"prova",q:"questoes",d:"duelos",m:"missoes",c:"cartas",p:"progresso",g:"glossario"};
+const ABAS = ["i","t","x","q","d","m","c","p","g"];
+const SUB = ["t","x","q","d","m","p"];
+const GRUPO_DE = {i:"i",t:"t",x:"t",q:"t",d:"t",m:"j",p:"j",c:"c",g:null};
+const PRIMEIRA = {i:"i",t:"t",j:"m",c:"c"};
+const ROTAS = {i:"inicio",t:"treino",x:"prova",q:"questoes",d:"duelos",m:"missoes",c:"cartas",p:"progresso",g:"glossario"};
 const ROTA_TAB = Object.fromEntries(Object.entries(ROTAS).map(([k,v])=>[v,k]));
 function caminho(x){ return "/cdl/"+ROTAS[x]+(x==="q"&&st.idx<Q.length?"/"+(st.idx+1):""); }
 function sincronizarURL(x, substituir){
@@ -941,7 +965,7 @@ function descritorFoco(){
 }
 function render(){
   const sel=descritorFoco();
-  ({t:treino,x:prova,q:todas,d:duelos,m:missoes,c:cartas,p:progresso,g:glossario})[tab]();
+  ({i:inicio,t:treino,x:prova,q:todas,d:duelos,m:missoes,c:cartas,p:progresso,g:glossario})[tab]();
   if(sel){ const e=document.querySelector(".view:not(.hide) "+sel)||document.querySelector(sel);
     if(e && !e.disabled && document.activeElement!==e) e.focus({preventScroll:true});
     else if(!e || e.disabled){
@@ -960,7 +984,12 @@ function aba(x, opcoes){
   if(x!=="x") clearInterval(relogio);
   if(x!=="d" && rl){ clearInterval(rlTimer); rl=null; }
   tab=x;
-  ABAS.forEach(k=>{ $("v"+k).classList.toggle("hide",k!==x); const b=$("b"+k); b.setAttribute("aria-selected",k===x?"true":"false"); b.tabIndex=k===x?0:-1; });
+  ABAS.forEach(k=>{ $("v"+k).classList.toggle("hide",k!==x); const b=$("b"+k); if(b){ b.setAttribute("aria-selected",k===x?"true":"false"); b.tabIndex=k===x?0:-1; } });
+  const G=GRUPO_DE[x];
+  ["i","t","j","c"].forEach(k=>{ const g=$("g"+k); g.setAttribute("aria-selected",String(G===k)); g.tabIndex=G===k?0:-1; });
+  SUB.forEach(k=>{ $("b"+k).hidden = GRUPO_DE[k]!==G; });
+  $("abas").classList.toggle("oculta", G!=="t" && G!=="j");
+  $("bg").setAttribute("aria-pressed", String(x==="g"));
   if(push) sincronizarURL(x,false);
   try{ $("b"+x).scrollIntoView({block:"nearest",inline:"nearest"}); }catch(e){}
   render();
@@ -971,16 +1000,18 @@ function rotaAtual(){
   if(!m||!ROTA_TAB[m[1]]) return null;
   return {tab:ROTA_TAB[m[1]], questao:m[2]?Math.max(0,Math.min(Q.length-1,+m[2]-1)):null};
 }
-ABAS.forEach(k=>$("b"+k).onclick=()=>{ msg=""; aba(k); });
+ABAS.forEach(k=>{ const b=$("b"+k); if(b) b.onclick=()=>{ msg=""; aba(k); }; });
+["i","t","j","c"].forEach(k=>$("g"+k).onclick=()=>{ msg=""; aba(PRIMEIRA[k]); });
+$("bg").onclick=()=>{ msg=""; aba("g"); };
 $("abas").addEventListener("keydown",e=>{
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
   e.preventDefault();
-  let j=ABAS.indexOf(tab);
-  if(e.key==="ArrowRight") j=(j+1)%ABAS.length;
-  if(e.key==="ArrowLeft") j=(j-1+ABAS.length)%ABAS.length;
+  const vis=SUB.filter(k=>GRUPO_DE[k]===GRUPO_DE[tab]); let j=Math.max(0,vis.indexOf(tab));
+  if(e.key==="ArrowRight") j=(j+1)%vis.length;
+  if(e.key==="ArrowLeft") j=(j-1+vis.length)%vis.length;
   if(e.key==="Home") j=0;
-  if(e.key==="End") j=ABAS.length-1;
-  msg=""; aba(ABAS[j]); $("b"+ABAS[j]).focus();
+  if(e.key==="End") j=vis.length-1;
+  msg=""; aba(vis[j]); $("b"+vis[j]).focus();
 });
 $("navEsq").onclick=()=>$("abas").scrollBy({left:-220,behavior:"smooth"});
 $("navDir").onclick=()=>$("abas").scrollBy({left:220,behavior:"smooth"});
@@ -1010,5 +1041,5 @@ const rota=rotaAtual();
 if(convite){ if(st.am && st.am.fim) st.am=null; aba("d",{push:false}); sincronizarURL("d",true); }
 else if(rota){ if(rota.tab==="q"&&rota.questao!==null){ st.idx=rota.questao; salvar(); } aba(rota.tab,{push:false}); sincronizarURL(rota.tab,true); }
 else if(st.pv && !st.pv.fim){ msg="Você tem uma prova em andamento na aba Prova."; aba("x",{push:false}); sincronizarURL("x",true); }
-else { if(st.tr && st.tr.pos<st.tr.fila.length && !msg) msg="Continuando o treino de onde você parou."; aba("t",{push:false}); sincronizarURL("t",true); }
+else { if(st.tr && st.tr.pos<st.tr.fila.length && !msg) msg="Continuando o treino de onde você parou."; const andando=st.tr && st.tr.pos<st.tr.fila.length; aba(andando?"t":"i",{push:false}); sincronizarURL(andando?"t":"i",true); }
 }
