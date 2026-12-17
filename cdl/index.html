@@ -326,9 +326,37 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
 
 .rodape{padding:8px 0 40px;text-align:center}
 .linkb{background:none;border:0;color:var(--mut);font-size:13.5px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px}
-#grupos{gap:8px;margin-top:14px;border-bottom:0;padding-bottom:6px}
-#grupos button{border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:38px;margin:0;font-weight:600;font-size:13.5px}
-#grupos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#241a04}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#grupos{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px max(8px,calc((100% - 720px) / 2)) calc(4px + env(safe-area-inset-bottom))}
+#grupos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;border:0;background:none;color:var(--mut);font:600 12px/1 var(--sans);cursor:pointer;border-radius:12px}
+#grupos button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#grupos button[aria-current=page]{color:var(--acc)}
+#grupos button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.hoje-topo{display:flex;flex-direction:column;gap:6px;margin:6px 0 18px}
+.linha{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.hoje-h{margin:0;font-size:28px}
+.passos{list-style:none;margin:14px 0 18px;padding:0;display:flex;flex-direction:column;gap:10px}
+.passos li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px}
+.passos li.atual{border:1.5px solid var(--acc);border-radius:16px;padding:14px;background:var(--card,transparent)}
+.passos .pn{width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
+.passos li.atual .pn{background:var(--acc);border-color:var(--acc);color:var(--acc-ink,#241a04)}
+.passos li.feito .pn{color:var(--acc);border-color:transparent}
+.passos li.feito b{color:var(--mut);font-weight:600}
+.passos .pt{flex:1;display:flex;flex-direction:column;gap:4px}
+.passos .pt .btn{align-self:stretch;margin-top:8px}
+.prova-card .btn{width:100%}
+.prontidao{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}.prontidao b{font-size:26px}
+.fmts{border:0;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fmt-op{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.fmt-op:has(input:checked){border-color:var(--acc)}
+.fmt-op input{accent-color:var(--acc);width:18px;height:18px}
+.fmt-op span{display:flex;flex-direction:column;gap:2px}.fmt-op small{color:var(--mut)}
+.regras{margin:12px 0 0;padding-left:18px;color:var(--mut);font-size:14px;line-height:1.6}
+.ex .oque,.ex .aqui{margin:6px 0 0}
+.ex .oque b{color:var(--mark,var(--acc))}
+details.como{margin-top:12px}details.como summary{cursor:pointer;color:var(--mut);font-size:14px}
+.mhead .chip{margin-left:auto}
+.missao-prox{border-color:var(--acc)}
 #abas.oculta{display:none}
 .lvl{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#241a04;background:var(--acc);padding:4px 10px;border-radius:999px}
 .hero2{display:flex;align-items:center;gap:20px}
@@ -338,7 +366,7 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
 .dp:last-child{border-bottom:0}
 .dp .ln{flex:1}.dp .ln b{font-size:14.5px;font-weight:600}
 </style>
-<link rel="stylesheet" href="/modos.css?v=5">
+<link rel="stylesheet" href="/modos.css?v=6">
 <script src="/modos.js?v=2"></script>
 </head>
 <body>
@@ -347,30 +375,23 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
   <svg class="orbita" viewBox="0 0 120 120" aria-hidden="true"><path d="M40 74a15 15 0 0 1 1.5-29.9A21 21 0 0 1 81 47a13.5 13.5 0 0 1 0 27z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="2 4" opacity=".6"/><g class="giro"><circle cx="60" cy="10" r="5" fill="var(--c1)"/><circle cx="103.3" cy="35" r="5" fill="var(--c2)"/><circle cx="103.3" cy="85" r="5" fill="var(--c3)"/><circle cx="60" cy="110" r="5" fill="var(--c4)"/><circle cx="16.7" cy="85" r="5" fill="var(--c5)"/><circle cx="16.7" cy="35" r="5" fill="var(--c6)"/></g></svg>
   <a href="/" class="voltar">← Todas as certificações</a>
   <h1>Cloud Digital Leader</h1>
-  <p>Guia oficial de agosto de 2026 · seis seções · questões escritas para estudo</p>
-  <div data-seletor-modo></div>
 </div></header>
 <div class="navw" id="navw"><button class="navseta esq" id="navEsq" aria-label="Ver abas anteriores">‹</button><button class="navseta dir" id="navDir" aria-label="Ver mais abas">›</button><div class="wrap">
-<nav id="grupos" role="tablist" aria-label="Áreas principais">
-  <button id="gi" role="tab" data-grupo="i" aria-selected="false" tabindex="-1">Início</button>
-  <button id="gt" role="tab" data-grupo="t" aria-selected="true" tabindex="0">Treino</button>
-  <button id="gj" role="tab" data-grupo="j" aria-selected="false" tabindex="-1">Jornada</button>
-  <button id="gc" role="tab" data-grupo="c" aria-selected="false" tabindex="-1">Cartas</button>
-</nav>
-<nav id="abas" role="tablist" aria-label="Seções do grupo">
-  <button id="bt" role="tab" aria-selected="true" aria-controls="vt" tabindex="0">Treino do dia</button>
-  <button id="bx" role="tab" aria-selected="false" aria-controls="vx" tabindex="-1">Prova</button>
+<nav id="abas" role="tablist" aria-label="Seções desta área">
+  <button id="bt" role="tab" aria-selected="true" aria-controls="vt" tabindex="0">Treino</button>
   <button id="bq" role="tab" aria-selected="false" aria-controls="vq" tabindex="-1">Questões</button>
-  <button id="bd" role="tab" aria-selected="false" aria-controls="vd" tabindex="-1">Duelos</button>
   <button id="bm" role="tab" aria-selected="false" aria-controls="vm" tabindex="-1">Missões</button>
-  <button id="bp" role="tab" aria-selected="false" aria-controls="vp" tabindex="-1">Progresso</button>
+  <button id="bd" role="tab" aria-selected="false" aria-controls="vd" tabindex="-1">Duelos</button>
+  <button id="bp" role="tab" aria-selected="false" aria-controls="vp" tabindex="-1" hidden>Progresso</button>
+  <button id="bc" role="tab" aria-selected="false" aria-controls="vc" tabindex="-1" hidden>Cartas</button>
+  <button id="bg" role="tab" aria-selected="false" aria-controls="vg" tabindex="-1" hidden>Glossário</button>
 </nav>
 </div></div>
 
 <main class="wrap">
-  <section id="vi" class="view hide" role="tabpanel" aria-labelledby="gi" tabindex="0"></section>
+  <section id="vi" class="view hide" role="tabpanel" aria-label="Hoje" tabindex="0"></section>
   <section id="vt" class="view" role="tabpanel" aria-labelledby="bt" tabindex="0"></section>
-  <section id="vx" class="view hide" role="tabpanel" aria-labelledby="bx" tabindex="0"></section>
+  <section id="vx" class="view hide" role="tabpanel" aria-label="Prova" tabindex="0"></section>
   <section id="vq" class="view hide" role="tabpanel" aria-labelledby="bq" tabindex="0"></section>
   <section id="vm" class="view hide" role="tabpanel" aria-labelledby="bm" tabindex="0"></section>
   <section id="vd" class="view hide" role="tabpanel" aria-labelledby="bd" tabindex="0"></section>
@@ -386,12 +407,19 @@ details.grupo>summary{color:var(--ink);font-size:15px;font-weight:500;padding:10
 </main>
 
 
-<footer class="rodape wrap"><button id="bg" class="linkb" aria-controls="vg">Glossário completo</button></footer>
+<div id="modoEu" class="wrap modo-eu" hidden><div class="card"><h3>Modo visual</h3><div data-seletor-modo></div><p class="note">Guia oficial de agosto de 2026 · seis seções · questões escritas para estudo.</p></div></div>
+<nav id="grupos" aria-label="Navegação principal">
+  <button id="gi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Hoje</button>
+  <button id="gt" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Estudar</button>
+  <button id="gx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Prova</button>
+  <button id="ge" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Eu</button>
+</nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="anuncio" class="sr-only" role="status" aria-live="polite"></div>
 <script src="/cdl/dados.js?v=5"></script>
 <script src="/cdl/extra.js?v=7"></script>
 <script src="/cdl/visual.js?v=9"></script>
-<script src="/cdl/app.js?v=14"></script>
+<script src="/cdl/termos.js?v=1"></script>
+<script src="/cdl/app.js?v=15"></script>
 </body>
 </html>

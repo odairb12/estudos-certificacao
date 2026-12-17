@@ -11,12 +11,11 @@ const $ = id => document.getElementById(id);
 const L = ["A","B","C","D","E"];
 const hoje = () => { const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
 const ontem = () => { const d=new Date(Date.now()-DIA); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
-const xpNivel = k => 150*k*(k+1)/2;
 function tocaSequencia(){ const h=hoje(); if(st.sq.last===h) return; st.sq.n = st.sq.last===ontem() ? st.sq.n+1 : 1; st.sq.best=Math.max(st.sq.best,st.sq.n); st.sq.last=h; }
 const novo = () => ({v:3, idx:0, ans:{}, ord:{}, card:{}, day:{d:"",n:0}, tr:null, du:{}, dq:null, pv:null, ph:[], mi:{}, mc:null,
   cfg:{mv:true, da:true}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, rl:{best:0,runs:0,last:0}, cv:{}, lv:0, xp:0, sq:{n:0,best:0,last:""}, nome:"", am:null, amr:null});
 let st = novo(), tmp = [], zeraArm = false, entArm = false, msg = "", tab = "t", vista = {}, filtro = 0, verTodas = false, relogio = null;
-let rl = null, rlTimer = null, convite = null, cmpAmigo = null, buscaPares = "", buscaCartas = "", buscaTemas = "", impArm = false, impPendente = null;
+let rl = null, rlTimer = null, convite = null, cmpAmigo = null, buscaPares = "", buscaCartas = "", buscaTemas = "", impArm = false, impPendente = null, provaFmt = "c";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -198,8 +197,8 @@ function registrar(i, sel, conf){
   }
   if(ok && st.cfg.da && DA[i]) a.da = {o:DA[i][0], ver:false};
   st.ans[i]=a; cartao(i, ok, conf);
-  anunciar((ok?"Resposta certa. ":"Resposta errada. ")+sinal(pts)+" pontos.");
-  if(ok) festa(conf===2?8:22); flutua(pts);
+  anunciar(ok?"Resposta certa. Mais 10 XP.":"Resposta errada.");
+  if(ok){ festa(conf===2?8:22); flutua(10); }
   checar();
   return a;
 }
@@ -209,22 +208,22 @@ function questaoHTML(i, a, sel){ return `<div class="qz s${Q[i].s}">`+questaoHTM
 function questaoHTML0(i, a, sel){
   const q=Q[i], ord=ordem(i), ms=q.k===2;
   const desafio = a && a.mv && a.mv.pick===null;
-  let h=`<div class="meta">${secChip(q.s)}<span class="chip">${T[i]}</span><span class="chip">${ms?"Escolha DUAS":"Escolha UMA"}</span>${st.card[i]?`<span class="chip">Nível ${st.card[i].box} de 5</span>`:`<span class="chip">Nova</span>`}</div>
+  let h=`<div class="meta">${secChip(q.s)}<span class="chip">${T[i]}</span><span class="chip">${ms?"Escolha DUAS":"Escolha UMA"}</span>${st.card[i]?`<span class="chip">Domínio ${st.card[i].box} de 5</span>`:`<span class="chip">Nova</span>`}</div>
   <div class="q">${q.q}</div>`;
   ord.forEach((o,pos)=>{
     const [txt,ex]=q.o[o], c=certo(i,o), s=sel.includes(o);
     let cls="op"; if(a){ if(c) cls+=" ok"; else if(s) cls+=" no"; } else if(s) cls+=" sel";
     h+=`<button class="${cls}" data-o="${o}" aria-pressed="${sel.includes(o)}" ${a?"disabled":""}><b>${L[pos]}</b><span>${txt}</span></button>`;
-    if(a && !desafio) h+=`<div class="ex ${c?"ok":(s?"no":"")}"><strong>${c?"Correta.":"Incorreta."}</strong> ${ex}</div>`;
+    if(a && !desafio) h+=explicacao(i,o,c,s);
   });
   if(!a){
-    if(sel.length===q.k) h+=`<p class="pq">Quanto você aposta?</p><div class="cf">${CONF.map((t,c)=>`<button class="btn" data-c="${c}"><span>${t}</span><small>${sinal(APOSTA[c][0])} / ${sinal(APOSTA[c][1])}</small></button>`).join("")}</div>`;
-    else h+=`<p class="note">${ms?`Marque duas alternativas (${sel.length}/2) e depois aposte.`:"Escolha uma alternativa e depois aposte na sua confiança. Dá para trocar antes de apostar."}</p>`;
+    if(sel.length===q.k) h+=`<p class="pq">Qual a sua confiança?</p><div class="cf">${CONF.map((t,c)=>`<button class="btn" data-c="${c}"><span>${t}</span></button>`).join("")}</div>`;
+    else h+=`<p class="note">${ms?`Marque duas alternativas (${sel.length}/2) e depois diga sua confiança.`:"Escolha uma alternativa e depois diga sua confiança."}</p>`;
     return h;
   }
   const t = a.ok ? (a.conf===2?"Acertou no chute. Conta como lacuna: a questão volta logo.":a.conf===0?"Acertou com segurança.":"Acertou. Volta em alguns dias para consolidar.")
                  : (a.conf===0?"Errou com certeza: sinal de conceito trocado.":"Errou. A questão volta daqui a pouco.");
-  h+=`<div class="ver ${a.ok&&a.conf!==2?"ok":"no"}">${selo(a.ok,a.conf)}<span>${t}${Number.isFinite(a.pts)?` <span class="pts ${a.pts>0?"up":a.pts<0?"dn":""}">${sinal(a.pts)} pontos</span>`:""}</span></div>`;
+  h+=`<div class="ver ${a.ok&&a.conf!==2?"ok":"no"}">${selo(a.ok,a.conf)}<span>${t}${a.ok?` <span class="pts up">+10 XP</span>`:""}</span></div>`;
   if(desafio){
     const al=Q[i].o[a.mv.alvo][0];
     h+=`<div class="mv"><p class="pq">Errar com motivo: por que «${al}» não serve aqui?</p>
@@ -285,19 +284,11 @@ function treino(){
     const dev=pendentes().length, novasDisp=Math.min(NOVOS-st.day.n, Q.filter((_,i)=>!st.card[i]).length);
     const prox=Object.values(st.card).filter(c=>c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
     let h=`<div class="card">`;
-    h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok} acertos com confiança, ${tr.ch} no chute. Saldo da sessão: <b>${sinal(tr.pts||0)} pontos</b>.</p>` : `<h2>Sua sessão de hoje</h2>`;
-    const dom=Object.values(st.card).filter(c=>c.box>=3).length;
-    const cartasN=C.filter(c=>st.cv[c.id]).length, missoesN=M.filter(m=>st.mi[m.id]&&st.mi[m.id].fins>0).length;
-    const passo = dev ? `Revisar as ${dev} questões vencidas` : (novasDisp>0 ? `Aprender ${Math.max(0,novasDisp)} questões novas` : (prox?`Descansar: a próxima revisão vence ${quando(prox.due)}`:"Treinar as mais fracas"));
-    h+=`<div class="jornada">
-      <p class="pq">Onde você está</p><p>${dom} de ${Q.length} questões dominadas · cargo de ${CARGOS[st.lv].n} · ${st.pts} pontos.</p>
-      <p class="pq">Seu próximo passo de hoje</p><p><b>${passo}.</b></p>
-      <p class="pq">O que você já conquistou</p><p>${cartasN} de ${C.length} cartas · ${missoesN} de ${M.length} missões concluídas.</p>
-    </div>`;
-    h+=heroMandala(st)+`<div class="kp"><div><span class="n">${dev}</span><span class="note">revisões vencidas</span></div><div><span class="n">${Math.max(0,novasDisp)}</span><span class="note">novas hoje (até ${NOVOS})</span></div><div><span class="n">${st.pts}</span><span class="note">pontos · ${CARGOS[st.lv].n}</span></div></div>
-    <p class="note">Antes de cada resposta você aposta na sua confiança: certeza vale +3 ou −3, «acho que sim» +2 ou −1, chute +1 ou 0. Erros e chutes voltam na mesma sessão. Acertando com certeza, a questão volta em 3 dias, depois 16 e 35. Acertando com «acho que sim», volta em 1, 3, 7, 16 e 35 dias.</p>`;
+    h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok+tr.ch} acertos. <b>+${(tr.ok+tr.ch)*10} XP</b> nesta sessão.</p>` : `<h2>Treino de hoje</h2>`;
+    h+=`<p class="note">${dev} ${dev===1?"revisão vencida":"revisões vencidas"} · ${Math.max(0,novasDisp)} ${novasDisp===1?"questão nova":"questões novas"} (até ${NOVOS} por dia)</p>`;
     h+= (dev||novasDisp>0) ? `<div class="row"><button class="btn" id="iniTr">Começar treino</button></div>`
        : `<p>Nada pendente agora.${prox?` A próxima revisão vence ${quando(prox.due)}.`:""}</p><div class="row"><button class="btn" id="extTr">Treinar as mais fracas mesmo assim</button></div>`;
+    h+=`<details class="como"><summary>Como funciona</summary><p class="note">Antes de confirmar, você diz sua confiança. Errou ou chutou: a questão volta na mesma sessão. Acertou com certeza: volta em 3 dias, depois 16 e 35. Acertou com «acho que sim»: volta em 1, 3, 7, 16 e 35 dias. Cada acerto vale 10 XP.</p></details>`;
     el.innerHTML=h+`</div>`+ferramentas();
     const a=$("iniTr"); if(a) a.onclick=()=>iniciarTreino(false);
     const b=$("extTr"); if(b) b.onclick=()=>iniciarTreino(true);
@@ -345,14 +336,16 @@ function prova(){
   const el=$("vx"), pv=st.pv;
   clearInterval(relogio);
   if(!pv){
-    const hist=st.ph.slice(-5).reverse();
-    el.innerHTML=`<div class="card"><h2>Simulado com cronômetro</h2>
-      <p>Simula o exame: questões sorteadas conforme o peso das seções, cronômetro e nenhum gabarito até você entregar. Dá para marcar questões e revisar antes de entregar.</p>
-      <div class="fmt"><span>Completa: 50 questões · 90 min</span><span>Rápida: 28 questões · 50 min</span><span>Sem gabarito até entregar</span><span>Dá para marcar e revisar</span></div>
-      <p class="note">As erradas entram na fila do Treino do dia. O Google não divulga nota de corte para esta prova; use a nota por seção para ver onde estudar.</p>
-      ${hist.length?`<p>Último resultado: <b>${hist[0].pct}%</b> (${hist[0].ok} de ${hist[0].n}) na prova ${PROVAS[hist[0].tipo]?PROVAS[hist[0].tipo].nome.toLowerCase():""}, em ${new Date(hist[0].t).toLocaleDateString("pt-BR")}.</p>`:`<p class="note">Você ainda não fez nenhuma prova. Comece pela rápida para sentir o formato.</p>`}
-      <div class="kp">${Object.entries(PROVAS).map(([k,P])=>`<div><span class="n">${Object.values(P.n).reduce((a,b)=>a+b,0)}</span><span class="note">questões em ${P.min} min</span><div class="row" style="margin-top:10px"><button class="btn" data-pv="${k}">Prova ${P.nome.toLowerCase()}</button></div></div>`).join("")}</div>
-      ${hist.length?`<h3>Últimas provas</h3>${hist.map(h=>`<p>${new Date(h.t).toLocaleDateString("pt-BR")} · ${PROVAS[h.tipo]?PROVAS[h.tipo].nome:""}: <b>${h.pct}%</b> (${h.ok} de ${h.n})</p>`).join("")}`:""}</div>`;
+    const hist=st.ph.slice(-5).reverse(), dg=dominioGeral(), fmt=PROVAS[provaFmt]?provaFmt:"c";
+    const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct)[0];
+    el.innerHTML=`<div class="card"><h2>Prova</h2><p class="note">Simulado no formato do exame. Faça quando quiser.</p>
+      <div class="prontidao"><span>Domínio geral</span><b>${dg}%</b></div><div class="tr"><i style="width:${dg}%"></i></div>
+      <p class="note">${dg<100&&fraca?`Ponto mais fraco: ${esc(fraca.n)}. `:""}Isso não bloqueia a prova; serve para você saber o que esperar.</p>
+      <fieldset class="fmts"><legend class="pq">Formato</legend>${Object.entries(PROVAS).map(([k,P])=>`<label class="fmt-op"><input type="radio" name="fmtPv" value="${k}" ${k===fmt?"checked":""}><span><b>${P.nome}</b><small>${Object.values(P.n).reduce((x,y)=>x+y,0)} questões · ${P.min} min${k==="c"?" · pesos do exame":" · para sentir o formato"}</small></span></label>`).join("")}</fieldset>
+      <ul class="regras"><li>Sem gabarito até entregar</li><li>Dá para marcar questões e revisar antes de entregar</li><li>As erradas entram no seu treino depois</li><li>O Google não divulga nota de corte</li></ul>
+      <div class="row"><button class="btn" data-pv="${fmt}">Começar prova ${PROVAS[fmt].nome.toLowerCase()}</button></div>
+      ${hist.length?`<h3>Últimas provas</h3>${hist.map(h=>`<p>${new Date(h.t).toLocaleDateString("pt-BR")} · ${PROVAS[h.tipo]?PROVAS[h.tipo].nome:""}: <b>${h.pct}%</b> (${h.ok} de ${h.n})</p>`).join("")}`:`<p class="note">Nenhuma prova feita ainda.</p>`}</div>`;
+    el.querySelectorAll("[name=fmtPv]").forEach(r=>r.onchange=()=>{ provaFmt=r.value; render(); });
     el.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>iniciarProva(b.dataset.pv));
     return;
   }
@@ -387,10 +380,18 @@ function prova(){
   $("pAband").onclick=()=>{ const b=$("pAband"); if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Toque de novo para abandonar sem nota"; b.classList.add("w"); return; } st.pv=null; salvar(); render(); };
   relogio=setInterval(()=>{ const r=pv.dur-(Date.now()-pv.ini); const e=$("tempo"); if(e) e.textContent=mmss(r); if(r<=0){ clearInterval(relogio); entregar(true); } },1000);
 }
+function termoDe(i,o){ const n=typeof TQ!=="undefined"&&TQ[i]?TQ[i][o]:0; return n&&TD[n]?[n,TD[n]]:null; }
+function explicacao(i,o,c,s){
+  const t=termoDe(i,o), alt=Q[i].o[o][0];
+  const mesmo=t&&normTxt(alt).includes(normTxt(t[0]).replace(/\s*\(.*?\)/g,""));
+  return `<div class="ex ${c?"ok":(s?"no":"")}"><strong>${c?"Resposta certa.":"Não é esta."}</strong>`+
+    (t?`<p class="oque"><b>O que é${mesmo?"":` (${esc(t[0])})`}:</b> ${esc(t[1])}</p>`:"")+
+    `<p class="aqui"><b>Nesta questão:</b> ${Q[i].o[o][1]}</p></div>`;
+}
 function revisaoHTML(i, sel, rotulo){
   const ok=acertou(i,sel);
   return `<div class="card"><div class="meta"><span class="chip ${ok?"":"y"}">${rotulo||(ok?"Certa":"Errada")}</span><span class="chip">${T[i]}</span></div><div class="q">${Q[i].q}</div>
-    ${ordem(i).map((o,pos)=>{ const c=certo(i,o), s=sel.includes(o); return `<div class="op ${c?"ok":(s?"no":"")}"><b>${L[pos]}</b><span>${Q[i].o[o][0]}</span></div><div class="ex ${c?"ok":(s?"no":"")}"><strong>${c?"Correta.":"Incorreta."}</strong> ${Q[i].o[o][1]}</div>`; }).join("")}
+    ${ordem(i).map((o,pos)=>{ const c=certo(i,o), s=sel.includes(o); return `<div class="op ${c?"ok":(s?"no":"")}"><b>${L[pos]}</b><span>${Q[i].o[o][0]}</span></div>${explicacao(i,o,c,s)}`; }).join("")}
     ${sel.length?"":`<p class="note">Sem resposta.</p>`}</div>`;
 }
 function resultadoProva(el, pv){
@@ -428,7 +429,7 @@ function todas(){
   } else {
     const i=st.idx, a=vista[i]||null;
     const posSecao=Q.slice(0,i+1).filter(q=>q.s===Q[i].s).length, totSecao=Q.filter(q=>q.s===Q[i].s).length;
-    el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Questão ${i+1} de ${Q.length} · ${posSecao}ª de ${totSecao} da seção ${Q[i].s} · ${feitas} respondidas · ${st.pts} pontos</span><button class="btn g sm" id="abrePainel" aria-haspopup="dialog" aria-controls="painelQ">Ir para outra questão</button></div>
+    el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Questão ${i+1} de ${Q.length} · ${posSecao}ª de ${totSecao} da seção ${Q[i].s} · ${feitas} respondidas</span><button class="btn g sm" id="abrePainel" aria-haspopup="dialog" aria-controls="painelQ">Ir para outra questão</button></div>
       ${questaoHTML(i,a,a?a.sel:tmp)}
       <div class="row"><button class="btn g" id="ant" ${i===0?"disabled":""}>← Anterior</button>
       ${a&&!aguardandoMotivo(a)?`<button class="btn g" id="refaz">Refazer</button>`:""}
@@ -644,20 +645,13 @@ function missoes(){
     const travadaDe=m=>m.cargo && st.lv<m.cargo;
     const feitas=M.filter(feita).length;
     const proxima=M.find(m=>!feita(m)&&!travadaDe(m));
-    const trilha=`<div class="card"><h2>Sua trilha de missões</h2>
-      <p>${feitas} de ${M.length} missões concluídas${proxima?` · próxima: <b>${proxima.nome}</b>`:" · trilha completa"}.</p>
-      <div class="tr" style="margin:10px 0 4px"><i style="width:${M.length?feitas/M.length*100:0}%"></i></div>
-      <ol class="trilha">${M.map((m,k)=>{ const s2=st.mi[m.id], fim=feita(m), trav=travadaDe(m), prox=proxima&&m.id===proxima.id;
-        const estado=fim?"concluída":trav?`liberada no cargo de ${CARGOS[m.cargo].n}`:prox?"próxima missão":(s2&&s2.pos>0?"em andamento":"a fazer");
-        return `<li class="${fim?"feita":prox?"proxima":trav?"travada":""}"><span class="passo" aria-hidden="true">${fim?"✓":k+1}</span><div class="tx"><b>${m.nome}</b> <span class="note">· ${estado}</span><br><span class="note">${m.sub}</span></div>${trav?cadeado():""}</li>`; }).join("")}</ol>
-      ${proxima?`<div class="destaque-prox"><p class="note" style="margin:0">Próxima missão</p><h3 style="margin:4px 0 6px">${proxima.nome}</h3><p>${proxima.intro}</p><div class="row"><button class="btn" data-mi="${proxima.id}">${st.mi[proxima.id]&&st.mi[proxima.id].pos>0&&!st.mi[proxima.id].falhou?"Continuar a missão":"Começar a missão"}</button></div></div>`:""}
-      </div>`;
-    el.innerHTML=arcJornada()+carreiraHTML()+trilha.replace('<div class="card"><h2>Sua trilha de missões</h2>','<div class="card trilha-card"><h2>Sua trilha de missões</h2>')+`<div class="card"><h2>Cenários para decidir</h2><p class="note">Uma empresa fictícia atravessa várias seções da prova. Cada decisão abre a próxima situação. As missões não mexem na revisão espaçada, mas contam para a sua carreira.</p></div>`+
+    el.innerHTML=`<div class="card"><h2>Missões</h2><p class="note">Casos de empresas fictícias que passam por várias seções da prova. Cada decisão abre a próxima situação. ${feitas} de ${M.length} concluídas.</p>
+      <div class="tr" style="margin:10px 0 4px"><i style="width:${M.length?feitas/M.length*100:0}%"></i></div></div>`+
     M.map(m=>{ const s2=st.mi[m.id]; const fim=s2&&s2.pos>=m.p.length; const travada=travadaDe(m);
-      return `<div class="card ${travada?"trava":""}"><div class="mhead">${logo(m.id)}<h3>${m.nome}</h3></div><p class="note" style="margin:2px 0 8px">${m.sub}</p><p>${m.intro}</p>
+      const estado=feita(m)?"Concluída":travada?"Bloqueada":(proxima&&m.id===proxima.id)?"Próxima":(s2&&s2.pos>0&&!s2.falhou?"Em andamento":"A fazer");
+      return `<div class="card ${travada?"trava":""} ${proxima&&m.id===proxima.id?"missao-prox":""}"><div class="mhead">${logo(m.id)}<h3>${m.nome}</h3><span class="chip">${estado}</span></div><p class="note" style="margin:2px 0 8px">${m.sub}</p><p>${m.intro}</p>
       <p class="note">${m.p.length} decisões · seções ${[...new Set(m.p.map(x=>x.s))].sort().join(", ")}${m.vidas?` · ${m.vidas} erros tolerados`:""}${s2&&s2.fins?` · melhor resultado: ${s2.best} de ${m.p.length}`:""}</p>
       <div class="row">${travada?`<span class="note">Liberada no cargo de ${CARGOS[m.cargo].n}.</span>`:`<button class="btn" data-mi="${m.id}" aria-label="${s2&&s2.pos>0&&!fim&&!s2.falhou?"Continuar":"Começar"}: ${esc(m.nome)}">${s2&&s2.pos>0&&!fim&&!s2.falhou?"Continuar":"Começar"}: ${m.nome}</button>`}</div></div>`; }).join("");
-    const gt=el.querySelector("[data-go-t]"); if(gt) gt.onclick=()=>{ msg=""; aba("t"); };
   el.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mi, m=M.find(x=>x.id===id), s2=st.mi[id];
       if(!s2 || s2.pos>=m.p.length || s2.falhou) st.mi[id]={pos:0, resp:[], ord:m.p.map(p2=>shuffle([...p2.o.keys()])), fins:s2?s2.fins:0, best:s2?s2.best:0, vidas:m.vidas||0, falhou:false};
       st.mc=id; salvar(); render(); window.scrollTo(0,0); });
@@ -741,8 +735,8 @@ function progresso(){
   const cegos=Object.keys(st.ans).map(Number).filter(i=>!st.ans[i].ok&&st.ans[i].conf===0);
   const chutes=ids.filter(i=>cs[i].ch>0&&cs[i].box<3);
   const cal=k=>st.cal[k].t?Math.round(st.cal[k].c/st.cal[k].t*100):null;
-  let h=carreiraHTML()+`<div class="card"><h2>Seu domínio por seção</h2>`+`
-    <div class="kp"><div><span class="n">${dom}</span><span class="note">dominadas</span></div><div><span class="n">${apr}</span><span class="note">aprendendo</span></div><div><span class="n">${nov}</span><span class="note">não vistas</span></div><div><span class="n">${st.pts}</span><span class="note">pontos</span></div>
+  let h=carreiraHTML()+`<div class="card"><h2>Seus números</h2>`+`
+    <div class="kp"><div><span class="n">${dom}</span><span class="note">dominadas</span></div><div><span class="n">${apr}</span><span class="note">aprendendo</span></div><div><span class="n">${nov}</span><span class="note">não vistas</span></div><div><span class="n">${st.xp}</span><span class="note">XP</span></div>
     <div><span class="n">${C.filter(c=>st.cv[c.id]).length}/${C.length}</span><span class="note">cartas</span></div>
     ${st.ph.length?`<div><span class="n">${st.ph[st.ph.length-1].pct}%</span><span class="note">última prova</span></div>`:""}</div>
     <h3>Sua calibração</h3><p class="note">Quanto você acerta em cada nível de aposta. O ideal é «certeza» perto de 100% e «chute» bem abaixo.</p>
@@ -806,7 +800,7 @@ function dadosHTML(){
     <button class="btn g sm" id="abrirImp">Colar progresso</button></div>
     <div id="imp" class="hide" style="margin-top:10px"><textarea id="impT" placeholder="Cole aqui o texto copiado em outro aparelho" aria-label="Texto do progresso copiado"></textarea><div class="row"><button class="btn" id="impOk">Carregar progresso</button></div></div>
     <div class="row"><button class="btn sm perigo" id="zera">${zeraArm?"Toque de novo para apagar tudo":"Recomeçar do zero"}</button></div>
-    <p class="note" role="status">${msg||"Apagar remove respostas, cartas, missões e pontos deste navegador."}</p></div>`;
+    <p class="note" role="status">${msg||"Apagar remove respostas, cartas, missões e XP deste navegador."}</p></div>`;
 }
 function ligarFerramentas(){
   const raiz=document.querySelector(".view:not(.hide)")||document;
@@ -827,7 +821,7 @@ function ligarFerramentas(){
     if(!n){ impArm=false; impPendente=null; msg="Texto de progresso inválido: nada foi alterado. Cole o texto completo copiado em «Copiar progresso»."; render(); reabrir(); return; }
     if(temProgresso(st) && !impArm){
       impArm=true; impPendente=n;
-      msg=`Isso substitui seu progresso atual (${Object.keys(st.ans).length} respostas, ${st.pts} pontos) pelo colado (${Object.keys(n.ans).length} respostas, ${n.pts} pontos). Toque de novo em «Carregar progresso» para confirmar.`;
+      msg=`Isso substitui seu progresso atual (${Object.keys(st.ans).length} respostas, ${st.xp} XP) pelo colado (${Object.keys(n.ans).length} respostas, ${n.xp||0} XP). Toque de novo em «Carregar progresso» para confirmar.`;
       render(); reabrir();
       const b=document.querySelector(".view:not(.hide) #impOk"); if(b) b.textContent="Confirmar e substituir meu progresso";
       return;
@@ -939,59 +933,44 @@ function secaoStats(){ return Object.keys(S).map(s=>{ const qs=Q.map((_,i)=>i).f
   return {s:+s, n:S[s], qs:qs.length, d, xp:acertos*10, pct:qs.length?Math.round(d/qs.length*100):0}; }); }
 function arcadeTreino(tr){ const sec=Q[tr.fila[Math.min(tr.pos,tr.fila.length-1)]].s, on=Math.round(tr.pos/tr.fila.length*10);
   return `<div class="arc-treino"><span class="c-battle-tag">Batalha rápida · ${esc(S[sec])}</span><div class="c-timer" aria-hidden="true">${Array.from({length:10},(_,j)=>`<span class="${j<on?"on":""}"></span>`).join("")}</div></div>`; }
-function arcJornada(){
-  const feita=m=>!!(st.mi[m.id]&&st.mi[m.id].fins>0), trav=m=>m.cargo&&st.lv<m.cargo;
-  const prox=M.find(m=>!feita(m)&&!trav(m));
-  const secs=secaoStats(), fraca=secs.filter(x=>x.pct<100).sort((a,b)=>a.pct-b.pct)[0]||secs[0];
-  const fases=M.map((m,k)=>{ const fim=feita(m), t=trav(m), cur=prox&&m.id===prox.id, sec=m.p[0].s;
-    const cls=fim?"done":cur?"current":t?"locked":"";
-    const meta=fim?"Vencida":t?`Bloqueada · liberada no cargo de ${esc(CARGOS[m.cargo].n)}`:cur?"Próxima missão":"A fazer";
-    return `<li class="${cls} s${sec}"><span class="c-node">${fim?"✓":k+1}</span><div><div class="c-phase-name">Missão ${k+1} · ${esc(m.nome)}</div><div class="c-phase-meta">${meta}</div></div><span class="c-reward">${fim?"+100 XP":t?"":"+100 XP"}</span></li>`; }).join("");
-  const poder=secs.map(x=>`<div class="domain-item s${x.s}"><div class="domain-head"><span class="domain-dot"></span><span class="domain-name">${esc(x.n)}</span><span class="domain-pct">${x.pct}%</span></div><div class="domain-track"><div class="domain-fill" style="width:${x.pct}%"></div></div></div>`).join("");
-  return `<div class="card arc-jornada"><p class="kicker">Campanha</p><h2 class="screen-title">Suas missões no mapa</h2>
-    <p class="lede">Missões como fases, poder por seção em barras brilhantes e o chefão da semana identificado com recompensa.</p>
-    <ol class="c-map">${fases}</ol>
-    <h3 class="section-head">Poder por seção</h3><div class="domain-list">${poder}</div>
-    <div class="card weak-card"><p class="kicker">Chefão da semana</p><h3>${esc(fraca.n)}, ${fraca.pct}% de poder</h3>
-      <p>O elo mais fraco da campanha. Derrote 10 questões desta seção e leve o bônus de recuperação.</p>
-      <button class="btn" data-go-t>Enfrentar agora</button></div></div>`;
-}
+function dominioGeral(){ return Math.round(Object.values(st.card).filter(c=>c.box>=3).length/Q.length*100); }
 function inicio(){
-  const el=$("vi"), k=st.lv, dom=Object.keys(st.card).filter(i=>st.card[i].box>=3).length;
-  const base=xpNivel(k), prox=xpNivel(k+1), pct=Math.max(0,Math.min(100,Math.round((st.xp-base)/(prox-base)*100)));
-  const secs=secaoStats(), fraca=secs.filter(x=>x.pct<100).sort((a,b)=>a.pct-b.pct)[0]||secs[0];
-  const cv=C.filter(c=>st.cv[c.id]), ult=cv[cv.length-1];
-  el.innerHTML=`
-    <p class="kicker">Google Cloud Digital Leader · modo campanha</p>
-    <h2 class="screen-title">Pronto para a próxima fase${st.nome?", "+esc(st.nome):""}?</h2>
-    <div class="c-hud">
-      <div class="c-hud-card"><div class="hud-label">Nível</div><div class="hud-value hud-lvl">${k+1}</div><div class="hud-sub">${esc(CARGOS[k].n)}</div></div>
-      <div class="c-hud-card"><div class="hud-label">XP total</div><div class="hud-value hud-xp">${st.xp}</div><div class="hud-sub">${prox>st.xp?`Faltam ${prox-st.xp} XP`:"Nível máximo"}</div></div>
-      <div class="c-hud-card"><div class="hud-label">Sequência</div><div class="hud-value hud-flame">${st.sq.n} ${st.sq.n===1?"dia":"dias"}</div><div class="hud-sub">Recorde: ${st.sq.best}</div></div>
+  diaNovo();
+  const el=$("vi"), k=st.lv, prox=CARGOS[k+1];
+  const rq=prox?reqs(k+1):[], falta=rq.find(r=>!r[1]);
+  const frac=rq.length?rq.reduce((t,r)=>{ const m=String(r[2]).match(/(\d+)\/(\d+)/); return t+(r[1]?1:(m?Math.min(1,+m[1]/+m[2]):0)); },0)/rq.length:1;
+  const dev=pendentes().length, novasDisp=Math.min(NOVOS-st.day.n, Q.filter((_,i)=>!st.card[i]).length);
+  const emTreino=st.tr&&st.tr.pos<st.tr.fila.length;
+  const feita=m=>!!(st.mi[m.id]&&st.mi[m.id].fins>0), trav=m=>m.cargo&&st.lv<m.cargo, mProx=M.find(m=>!feita(m)&&!trav(m));
+  const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct)[0];
+  const passos=[
+    {t:dev?`Revisar ${dev} ${dev===1?"questão vencida":"questões vencidas"}`:"Revisões em dia", sub:dev?"As que estão perto de ser esquecidas":"Nenhuma revisão vencida agora", ok:!dev, go:"t"},
+    {t:`Aprender ${NOVOS} questões novas`, sub:`${Math.min(st.day.n,NOVOS)} de ${NOVOS} feitas hoje`, ok:novasDisp<=0, go:"t", pct:Math.min(100,st.day.n/NOVOS*100)},
+    mProx?{t:`Missão: ${mProx.nome}`, sub:`${mProx.p.length} decisões de negócio`, ok:false, go:"m"}:{t:"Treinar o ponto mais fraco", sub:fraca.n, ok:false, go:"t"}
+  ];
+  const cur=passos.findIndex(p=>!p.ok);
+  const pv=st.pv&&!st.pv.fim;
+  el.innerHTML=`<div class="hoje-topo">
+      <div class="linha"><b>Nível ${k+1} · ${esc(CARGOS[k].n)}</b><span class="seq">${st.sq.n} ${st.sq.n===1?"dia seguido":"dias seguidos"}</span></div>
+      <div class="linha note"><span>${prox?(falta?`Para ${esc(prox.n)}: ${esc(falta[0])} (${falta[2]})`:`Quase ${esc(prox.n)}`):"Topo da carreira"}</span><span>${st.xp} XP</span></div>
+      <div class="tr" role="img" aria-label="${Math.round(frac*100)}% do caminho até o próximo nível"><i style="width:${Math.round(frac*100)}%"></i></div>
     </div>
-    <div class="c-xp-track" role="img" aria-label="${pct}% para o próximo nível"><div class="c-xp-fill" style="width:${pct}%"></div></div>
-    <div class="card next-step">
-      <p class="kicker">Missão do dia</p>
-      <h3>Fase atual: ${esc(fraca.n)}</h3>
-      <p>Seu ponto mais fraco virou a fase do dia. ${fraca.qs-fraca.d} de ${fraca.qs} questões desta seção ainda não estão dominadas.</p>
-      <div class="meta"><span class="chip">10 questões</span><span class="chip hot">Até 100 XP</span></div>
-      <button class="btn" data-go-t>Entrar na fase</button>
-    </div>
-    <h3 class="section-head">Mapa de fases</h3>
-    <ol class="c-map">${secs.map(x=>{ const cls=x.d===x.qs?"done":(x.s===fraca.s?"current":""); return `<li class="${cls} s${x.s}"><span class="c-node">${x.d===x.qs?ico(x.s,22):x.s}</span><div><div class="c-phase-name">${esc(x.n)}</div><div class="c-phase-meta">${x.d} de ${x.qs} dominadas${x.d===x.qs?" · fase vencida":""}</div></div><span class="c-reward">+${x.xp} XP</span></li>`; }).join("")}</ol>
-    <div class="wins-line">
-      ${ult?`<span>Carta ${esc(ult.n)} na coleção</span>`:""}
-      <span>${st.sq.best} ${st.sq.best===1?"dia":"dias"} de sequência no recorde</span>
-      <span>${dom} de ${Q.length} questões dominadas</span>
-    </div>`;
-  el.querySelector("[data-go-t]").onclick=()=>{ msg=""; aba("t"); };
+    <h2 class="hoje-h">Hoje${st.nome?", "+esc(st.nome):""}</h2>
+    <p class="note">3 passos · cerca de 25 min</p>
+    <ol class="passos">${passos.map((p,j)=>{ const atual=j===cur;
+      return `<li class="${p.ok?"feito":atual?"atual":""}"><span class="pn" aria-hidden="true">${p.ok?"✓":j+1}</span><div class="pt"><b>${esc(p.t)}</b><span class="note">${p.ok&&j>0?"Feito":esc(p.sub)}</span>${atual&&p.pct!==undefined?`<div class="tr"><i style="width:${p.pct}%"></i></div>`:""}${atual?`<button class="btn" data-hoje="${p.go}">${p.go==="t"&&emTreino?"Continuar":"Começar"}</button>`:""}</div></li>`; }).join("")}</ol>
+    <div class="card prova-card"><div class="linha"><b>Fazer a prova</b><span class="note">quando quiser</span></div>
+      <p class="note">${pv?"Você tem uma prova em andamento.":`Domínio geral: <b>${dominioGeral()}%</b>. É só um termômetro: a prova está sempre liberada.`}</p>
+      <button class="btn g" data-hoje="x">${pv?"Voltar para a prova":"Escolher formato e começar"}</button></div>`;
+  el.querySelectorAll("[data-hoje]").forEach(b=>b.onclick=()=>{ msg=""; aba(b.dataset.hoje); window.scrollTo(0,0); });
 }
 
 /* ---------- Abas e rotas ---------- */
 const ABAS = ["i","t","x","q","d","m","c","p","g"];
-const SUB = ["t","x","q","d","m","p"];
-const GRUPO_DE = {i:"i",t:"t",x:"t",q:"t",d:"t",m:"j",p:"j",c:"c",g:null};
-const PRIMEIRA = {i:"i",t:"t",j:"m",c:"c"};
+const SUB = ["t","q","m","d","p","c","g"];
+const GRUPOS = ["i","t","x","e"];
+const GRUPO_DE = {i:"i",t:"t",q:"t",m:"t",d:"t",x:"x",p:"e",c:"e",g:"e"};
+const PRIMEIRA = {i:"i",t:"t",x:"x",e:"p"};
 const ROTAS = {i:"inicio",t:"treino",x:"prova",q:"questoes",d:"duelos",m:"missoes",c:"cartas",p:"progresso",g:"glossario"};
 const ROTA_TAB = Object.fromEntries(Object.entries(ROTAS).map(([k,v])=>[v,k]));
 function caminho(x){ return "/cdl/"+ROTAS[x]+(x==="q"&&st.idx<Q.length?"/"+(st.idx+1):""); }
@@ -1029,12 +1008,12 @@ function aba(x, opcoes){
   tab=x;
   ABAS.forEach(k=>{ $("v"+k).classList.toggle("hide",k!==x); const b=$("b"+k); if(b){ b.setAttribute("aria-selected",k===x?"true":"false"); b.tabIndex=k===x?0:-1; } });
   const G=GRUPO_DE[x];
-  ["i","t","j","c"].forEach(k=>{ const g=$("g"+k); g.setAttribute("aria-selected",String(G===k)); g.tabIndex=G===k?0:-1; });
+  GRUPOS.forEach(k=>{ const g=$("g"+k); g.setAttribute("aria-current",G===k?"page":"false"); });
   SUB.forEach(k=>{ $("b"+k).hidden = GRUPO_DE[k]!==G; });
-  $("abas").classList.toggle("oculta", G!=="t" && G!=="j");
-  $("bg").setAttribute("aria-pressed", String(x==="g"));
+  $("abas").classList.toggle("oculta", G!=="t" && G!=="e");
+  $("modoEu").hidden = G!=="e";
   if(push) sincronizarURL(x,false);
-  try{ $("b"+x).scrollIntoView({block:"nearest",inline:"nearest"}); }catch(e){}
+  try{ const bx=$("b"+x); if(bx) bx.scrollIntoView({block:"nearest",inline:"nearest"}); }catch(e){}
   render();
   requestAnimationFrame(atualizarSetasNav);
 }
@@ -1044,8 +1023,7 @@ function rotaAtual(){
   return {tab:ROTA_TAB[m[1]], questao:m[2]?Math.max(0,Math.min(Q.length-1,+m[2]-1)):null};
 }
 ABAS.forEach(k=>{ const b=$("b"+k); if(b) b.onclick=()=>{ msg=""; aba(k); }; });
-["i","t","j","c"].forEach(k=>$("g"+k).onclick=()=>{ msg=""; aba(PRIMEIRA[k]); });
-$("bg").onclick=()=>{ msg=""; aba("g"); };
+GRUPOS.forEach(k=>$("g"+k).onclick=()=>{ msg=""; aba(PRIMEIRA[k]); window.scrollTo(0,0); });
 $("abas").addEventListener("keydown",e=>{
   if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
   e.preventDefault();
