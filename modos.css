@@ -59,45 +59,105 @@
 :root[data-modo=editorial] .modo-seg button{border-radius:3px}
 :root[data-modo=editorial] input[type=search],:root[data-modo=editorial] .campo input,:root[data-modo=editorial] textarea{border-radius:4px;background:var(--tint)}
 
-/* ---------- C · Arcade: escuro vibrante, neon nos destaques ---------- */
+/* ---------- C · Arcade: escuro roxo-azulado, neon verde e violeta nos destaques ---------- */
 :root[data-modo=arcade]{color-scheme:dark;
---bg:#0a0e1a;--ink:#f2f4ff;--mut:#a9b2d4;--soft:#8d97bd;
---line:#263157;--hair:#1a2342;--tint:#101736;
---acc:#3dff9e;--acc-ink:#04240f;--acct:#0d2b1a;
---ok:#3dff9e;--okt:#0d2b1a;--no:#ff7d9c;--not:#33121f;--mark:#b78bff;--warn:#ffd23d;
---c1:#b78bff;--t1:#251a47;--c2:#3dffc8;--t2:#0b2e27;--c3:#ff7dd1;--t3:#36142c;
---c4:#5ea8ff;--t4:#12294d;--c5:#ff9a3d;--t5:#33200d;--c6:#ffd23d;--t6:#332b0d}
-:root[data-modo=arcade] body{background:radial-gradient(800px 420px at 90% -10%,rgba(124,58,237,.32) 0%,transparent 60%),radial-gradient(700px 420px at -10% 25%,rgba(16,185,129,.20) 0%,transparent 55%),var(--bg)}
+--bg:#0d0a1f;--ink:#f4f1ff;--mut:#b3a8e0;--soft:#8c80c4;
+--line:#382b73;--hair:#241c4d;--tint:#1a1438;--surface:#1a1438;--surface-2:#221a4a;
+--acc:#2ee6a8;--acc-ink:#05281a;--acct:rgba(46,230,168,.13);--accent:#2ee6a8;--accent-soft:rgba(46,230,168,.13);
+--ok:#2ee6a8;--okt:#0b2b22;--no:#ff6b9d;--not:#33122a;--mark:#a78bfa;--violet:#a78bfa;--warn:#f2c14e;
+--c1:#a78bfa;--t1:#221a4a;--c2:#2ee6a8;--t2:#0b2b22;--c3:#f28cc6;--t3:#33142a;--c4:#7fa6ff;--t4:#15204a;--c5:#ff9a66;--t5:#33200f;--c6:#f2c14e;--t6:#2e2510}
+:root[data-modo=arcade] body{background:radial-gradient(900px 500px at 85% -10%,rgba(167,139,250,.22),transparent 60%),radial-gradient(700px 420px at -10% 30%,rgba(46,230,168,.12),transparent 55%),var(--bg)}
 :root[data-modo=arcade] h1{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
-:root[data-modo=arcade] .card h2,:root[data-modo=arcade] .card h3{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
-:root[data-modo=arcade] .btn{background:linear-gradient(90deg,#3dff9e,#37e0c8);border-color:transparent;color:var(--acc-ink);font-weight:700;box-shadow:0 8px 24px -10px rgba(61,255,158,.75)}
+:root[data-modo=arcade] .card h2,:root[data-modo=arcade] .card h3,:root[data-modo=arcade] h2.screen-title{font-family:var(--sans);font-weight:800;letter-spacing:-.02em}
+:root[data-modo=arcade] .btn{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:800;box-shadow:0 6px 24px rgba(46,230,168,.35)}
 :root[data-modo=arcade] .btn.g{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
 :root[data-modo=arcade] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no);box-shadow:none}
 :root[data-modo=arcade] nav button[aria-selected=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--mark)) bottom/100% 2.5px no-repeat}
 :root[data-modo=arcade] .op{border-radius:16px;background:color-mix(in srgb,var(--tint) 60%,transparent)}
 :root[data-modo=arcade] .qz .op:hover:not([disabled]){box-shadow:0 0 0 1px var(--sc),0 10px 26px -18px var(--sc)}
-:root[data-modo=arcade] .cert,:root[data-modo=arcade] .mini{background:color-mix(in srgb,var(--tint) 78%,transparent)}
-:root[data-modo=arcade] .kp .n{color:var(--acc);font-family:var(--sans);font-weight:800}
-:root[data-modo=arcade] .big span{color:var(--acc);font-family:var(--sans);font-weight:800}
-:root[data-modo=arcade] .carta:not(.off){box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 35%,transparent),0 16px 34px -20px var(--sc)}
-:root[data-modo=arcade] .carta:not(.off):hover{box-shadow:0 0 0 1px var(--sc),0 20px 40px -18px var(--sc)}
-:root[data-modo=arcade] .destaque{border-color:var(--mark);background:linear-gradient(135deg,var(--t1),var(--t3));box-shadow:0 16px 36px -22px var(--mark)}
-:root[data-modo=arcade] .destaque-prox{border-color:var(--acc);box-shadow:0 14px 32px -20px var(--acc)}
-:root[data-modo=arcade] .bar i{background:linear-gradient(90deg,var(--acc),var(--c2),var(--mark))}
-:root[data-modo=arcade] .tag{color:var(--acc);font-weight:700;letter-spacing:.06em}
-:root[data-modo=arcade] .pts.up{color:var(--acc)}
-:root[data-modo=arcade] #toast{background:#131c3d;color:var(--ink);border:1px solid var(--mark)}
+:root[data-modo=arcade] .kp .n,:root[data-modo=arcade] .big span{color:var(--acc);font-family:var(--sans);font-weight:800}
+:root[data-modo=arcade] .bar i,:root[data-modo=arcade] .tr i{background:linear-gradient(90deg,#2ee6a8,#a78bfa)}
+:root[data-modo=arcade] #toast{background:#221a4a;color:var(--ink);border:1px solid var(--mark)}
+:root[data-modo=arcade] .s1{--sc:var(--c1)}:root[data-modo=arcade] .s2{--sc:var(--c2)}:root[data-modo=arcade] .s3{--sc:var(--c3)}
+:root[data-modo=arcade] .s4{--sc:var(--c4)}:root[data-modo=arcade] .s5{--sc:var(--c5)}:root[data-modo=arcade] .s6{--sc:var(--c6)}
 
-@media (prefers-reduced-motion:reduce){
-.modo-seg button{transition:none}
-:root[data-modo=arcade] .carta:not(.off):hover{transform:none}
-}
+/* Início Arcade: HUD, XP, missão, mapa de fases */
+:root[data-modo=arcade] .c-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+:root[data-modo=arcade] .c-hud>div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+:root[data-modo=arcade] .hud-label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+:root[data-modo=arcade] .hud-value{font:700 30px/1.1 var(--sans);margin-top:5px}
+:root[data-modo=arcade] .hud-sub{color:var(--mut);font-size:12.5px;font-weight:600;margin-top:3px}
+:root[data-modo=arcade] .hud-lvl{color:var(--violet)}:root[data-modo=arcade] .hud-xp{color:var(--acc)}:root[data-modo=arcade] .hud-flame{color:#ffb35c}
+:root[data-modo=arcade] .c-xp-track{display:block;height:12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin:0 0 26px}
+:root[data-modo=arcade] .c-xp-fill{height:100%;background:linear-gradient(90deg,#2ee6a8,#a78bfa);border-radius:99px}
+:root[data-modo=arcade] .next-step{display:block;border-color:rgba(46,230,168,.5);background:linear-gradient(160deg,var(--surface-2),var(--surface));border-radius:18px;padding:22px}
+:root[data-modo=arcade] .next-step h3{font:800 20px/1.25 var(--sans);margin:0 0 6px}
+:root[data-modo=arcade] .next-step p{color:var(--mut);line-height:1.55;margin:0 0 14px}
+:root[data-modo=arcade] .kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--acc);margin:0 0 8px}
+:root[data-modo=arcade] .c-map{display:grid;list-style:none;margin:6px 0 0;padding:0}
+:root[data-modo=arcade] .c-map li{display:flex;align-items:center;gap:16px;padding:10px 0}
+:root[data-modo=arcade] .c-map li:nth-child(even){padding-left:clamp(0px,9vw,84px)}
+:root[data-modo=arcade] .c-node{width:58px;height:58px;border-radius:18px;flex:none;z-index:1;display:grid;place-items:center;font:700 19px var(--sans);background:var(--surface);border:2px solid var(--sc);color:var(--sc);transform:rotate(-4deg)}
+:root[data-modo=arcade] .c-map li.done .c-node{background:color-mix(in srgb,var(--sc) 30%,var(--surface))}
+:root[data-modo=arcade] .c-map li.current .c-node{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);box-shadow:0 0 0 7px var(--acct),0 10px 26px rgba(46,230,168,.35)}
+:root[data-modo=arcade] .c-phase-name{font-weight:800;font-size:16px}
+:root[data-modo=arcade] .c-phase-meta{color:var(--mut);font-size:13.5px;margin-top:2px}
+:root[data-modo=arcade] .c-reward{margin-left:auto;font-weight:700;color:var(--acc);font-size:14px;white-space:nowrap}
+:root[data-modo=arcade] .wins-line{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;font-weight:600}
+:root[data-modo=arcade] .wins-line span{display:inline-flex;align-items:center;gap:7px}
+
+/* Treino Arcade: batalha, timer por rodadas */
+:root[data-modo=arcade] .arc-treino{display:block;margin:0 0 14px}
+:root[data-modo=arcade] .c-battle-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--violet);color:var(--violet);border-radius:99px;padding:6px 14px;font-weight:800;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+:root[data-modo=arcade] .c-timer{display:flex;gap:5px;margin:12px 0 4px}
+:root[data-modo=arcade] .c-timer span{flex:1;height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line)}
+:root[data-modo=arcade] .c-timer span.on{background:linear-gradient(90deg,#2ee6a8,#7cf2c8);border-color:transparent}
+
+/* Cartas Arcade: raridade */
+:root[data-modo=arcade] .carta{position:relative;overflow:hidden}
+:root[data-modo=arcade] .carta:not(.off){border:2px solid color-mix(in srgb,var(--sc) 70%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 22%,#171133),#120d2c 70%);box-shadow:0 8px 28px color-mix(in srgb,var(--sc) 30%,transparent)}
+:root[data-modo=arcade] .carta.off{border:1px dashed var(--line);box-shadow:none}
+:root[data-modo=arcade] .rarity{display:inline-block;position:absolute;top:12px;right:12px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:99px;color:var(--mut);border:1px solid var(--line);background:rgba(13,10,31,.55)}
+:root[data-modo=arcade] .rarity[data-rarity="Rara"]{color:var(--acc);border-color:rgba(46,230,168,.65);background:rgba(46,230,168,.12)}
+:root[data-modo=arcade] .rarity[data-rarity="Épica"]{color:var(--violet);border-color:rgba(167,139,250,.7);background:rgba(167,139,250,.13)}
+:root[data-modo=arcade] .rarity[data-rarity="Lendária"]{color:var(--warn);border-color:rgba(242,193,78,.7);background:rgba(242,193,78,.14)}
+
+/* Abas do topo em caixa de pílulas, como as abas internas da C */
+:root[data-modo=arcade] #grupos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;margin:18px 0 12px}
+:root[data-modo=arcade] #grupos button{border:0;min-height:44px;padding:0 6px;font-size:13px;white-space:nowrap}
+:root[data-modo=arcade] #grupos button[aria-selected=true]{color:var(--acc-ink)}
+
+/* Jornada Arcade: campanha, poder por seção e chefão */
+:root[data-modo=arcade] .trilha-card{display:none}
+:root[data-modo=arcade] .section-head{font-family:var(--sans);font-size:21px;font-weight:800;margin:30px 0 14px}
+:root[data-modo=arcade] .lede{color:var(--mut);font-size:16px;line-height:1.6;margin:0 0 26px;max-width:600px}
+:root[data-modo=arcade] .domain-list{display:grid;gap:16px;margin:6px 0 26px}
+:root[data-modo=arcade] .domain-head{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+:root[data-modo=arcade] .domain-dot{width:11px;height:11px;border-radius:3px;background:var(--sc);flex:none;align-self:center}
+:root[data-modo=arcade] .domain-name{font-weight:700;font-size:15.5px}
+:root[data-modo=arcade] .domain-pct{margin-left:auto;font-weight:800;color:var(--mut)}
+:root[data-modo=arcade] .domain-track{height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+:root[data-modo=arcade] .domain-fill{height:100%;background:var(--sc);border-radius:99px;box-shadow:0 0 12px var(--sc)}
+:root[data-modo=arcade] .weak-card{border-color:var(--acc);background:rgba(46,230,168,.10);border-radius:18px;padding:22px;margin-top:8px}
+:root[data-modo=arcade] .weak-card p{color:var(--ink);opacity:.9}
+
+/* Coleção Arcade */
+:root[data-modo=arcade] .collection-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+:root[data-modo=arcade] .collection-count{font:800 34px/1.1 var(--sans)}
+:root[data-modo=arcade] .collection-count small{color:var(--mut);font-size:17px}
+:root[data-modo=arcade] .d-rarity-legend{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+
+/* Abas do topo em pílula, como as abas internas da C */
+:root[data-modo=arcade] #grupos button{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:999px;font-weight:700}
+:root[data-modo=arcade] #grupos button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+:root[data-modo=arcade] .linkb{color:var(--mut)}
+@media(max-width:560px){:root[data-modo=arcade] .c-hud .hud-value{font-size:24px}:root[data-modo=arcade] .c-map .c-reward{display:none}}
 
 /* ---------- Correções do deep review ---------- */
 /* Bordas um pouco mais presentes nos três modos */
 :root[data-modo=jornada]{--line:#38507c;--hair:#24365a}
 :root[data-modo=editorial]{--line:#b3a07c;--hair:#d8c9a8}
-:root[data-modo=arcade]{--line:#3d5088;--hair:#27355e}
+:root[data-modo=arcade]{--line:#382b73;--hair:#241c4d}
 /* Apostas de confiança: nunca viram botão primário preenchido */
 :root[data-modo] .cf .btn{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 :root[data-modo] .cf .btn small{color:var(--mut)}
