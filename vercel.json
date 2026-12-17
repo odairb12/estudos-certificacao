@@ -36,5 +36,11 @@
       "source": "/cdl/glossario",
       "destination": "/cdl/index.html"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "main": true
+    }
+  }
 }
