@@ -1,8 +1,8 @@
 /* Guarda o site no aparelho para abrir sem internet.
    Com internet, sempre busca a versão nova (e atualiza a cópia); sem internet, usa a cópia guardada. */
-const VERSAO = "estudos-v13";
+const VERSAO = "estudos-v14";
 const ARQUIVOS = [
-  "/", "/index.html", "/manifest.webmanifest",
+  "/", "/index.html", "/manifest.webmanifest", "/modos.css?v=1", "/modos.js?v=1",
   "/icons/icon.svg", "/icons/maskable.svg",
   "/cdl/", "/cdl/index.html",
   "/cdl/dados.js?v=5", "/cdl/extra.js?v=7", "/cdl/visual.js?v=8", "/cdl/app.js?v=8",

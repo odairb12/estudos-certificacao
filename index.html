@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#e8eaee);--mut:light-dark(#4f5764,#aeb6c2);--line:light-dark(#e7e9ed,#23262d);--hair:light-dark(#f0f1f4,#1a1d23);--acc:light-dark(#2f54c9,#a9bdff);--serif:Literata,Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -103,11 +103,13 @@ details[open]>summary .seta{transform:rotate(90deg)}
 footer{padding:14px 0 20px;font-size:12px}
 @media(max-width:600px){.corpo,.como>summary{padding-left:14px}.capa{width:46px!important;height:46px!important}header p{font-size:12.5px}}
 </style>
+<link rel="stylesheet" href="/modos.css?v=1">
+<script src="/modos.js?v=1"></script>
 </head>
 <body>
 <header><div class="wrap">
   <div><h1>Estudos para certificações</h1>
-  <p>Revisão espaçada, duelos, cartas e missões. O progresso fica salvo neste navegador.</p></div>
+  <p>Revisão espaçada, duelos, cartas e missões. O progresso fica salvo neste navegador.</p><div data-seletor-modo></div></div>
   <svg class="capa" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="1"/><circle cx="60" cy="60" r="36" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><path d="M41 72a14 14 0 0 1 1.4-27.9A19.5 19.5 0 0 1 79 47a12.5 12.5 0 0 1 0 25z" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/><g class="giro"><circle cx="60" cy="6" r="5.5" fill="var(--c1)"/><circle cx="106.8" cy="33" r="5.5" fill="var(--c2)"/><circle cx="106.8" cy="87" r="5.5" fill="var(--c3)"/><circle cx="60" cy="114" r="5.5" fill="var(--c4)"/><circle cx="13.2" cy="87" r="5.5" fill="var(--c5)"/><circle cx="13.2" cy="33" r="5.5" fill="var(--c6)"/></g><g class="giro2"><circle cx="60" cy="24" r="3" fill="var(--c4)"/><circle cx="96" cy="60" r="3" fill="var(--c3)"/><circle cx="24" cy="60" r="3" fill="var(--c2)"/></g></svg>
 </div></header>
 <main class="wrap" id="list"></main>

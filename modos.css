@@ -1,0 +1,94 @@
+/* Modos visuais: Jornada, Editorial e Arcade sobre a mesma estrutura.
+   O modo ativo fica em <html data-modo="..."> e troca variáveis e personalidade. */
+
+/* ---------- Seletor de modo ---------- */
+.modo-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.modo-rot{font-size:12.5px;color:var(--mut);font-weight:500}
+.modo-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.modo-seg button{border:0;background:transparent;color:var(--mut);font:500 13.5px var(--sans);min-height:38px;padding:0 16px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.modo-seg button:hover{color:var(--ink)}
+.modo-seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink,#fff);font-weight:600}
+.modo-seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:420px){.modo-seg button{padding:0 12px;font-size:13px}}
+
+/* ---------- A · Jornada: azul-noite e âmbar ---------- */
+:root[data-modo=jornada]{color-scheme:dark;
+--bg:#0d1526;--ink:#eef1f8;--mut:#a7b2c8;--soft:#8b98b3;
+--line:#22304d;--hair:#182540;--tint:#121d33;
+--acc:#f2b33d;--acc-ink:#241a04;--acct:#2b2110;
+--ok:#4fd39a;--okt:#0f2a1e;--no:#ff8b80;--not:#33161a;--mark:#c9a7ff;--warn:#f2c14e;
+--c1:#a796ff;--t1:#221c3e;--c2:#4fd1bf;--t2:#0f2b27;--c3:#f28cc6;--t3:#33182a;
+--c4:#7fa6ff;--t4:#16264d;--c5:#ff9a66;--t5:#33200f;--c6:#f2c14e;--t6:#2e270e}
+:root[data-modo=jornada] body{background:radial-gradient(900px 480px at 85% -10%,#1b2c52 0%,transparent 60%),radial-gradient(700px 420px at -10% 30%,#14264a 0%,transparent 55%),var(--bg)}
+:root[data-modo=jornada] h1{font-family:var(--sans);font-weight:700;letter-spacing:-.03em}
+:root[data-modo=jornada] .card h2,:root[data-modo=jornada] .card h3{font-family:var(--sans);font-weight:650;letter-spacing:-.02em}
+:root[data-modo=jornada] .btn{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+:root[data-modo=jornada] .btn.g{background:transparent;color:var(--ink);border-color:var(--line)}
+:root[data-modo=jornada] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no)}
+:root[data-modo=jornada] nav button[aria-pressed=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--c5)) bottom/100% 2.5px no-repeat}
+:root[data-modo=jornada] .op{border-radius:16px;background:color-mix(in srgb,var(--tint) 55%,transparent)}
+:root[data-modo=jornada] .cert,:root[data-modo=jornada] .mini{background:color-mix(in srgb,var(--tint) 72%,transparent)}
+:root[data-modo=jornada] .destaque-prox{border-color:var(--acc);background:linear-gradient(135deg,var(--acct),transparent)}
+:root[data-modo=jornada] .trilha li.proxima .passo{border-color:var(--acc);color:var(--acc)}
+:root[data-modo=jornada] .bar i{background:linear-gradient(90deg,var(--c6),var(--acc),var(--c5))}
+
+/* ---------- B · Editorial: papel claro e serifada ---------- */
+:root[data-modo=editorial]{color-scheme:light;
+--bg:#f7f2e7;--ink:#211c14;--mut:#5d5546;--soft:#6f6655;
+--line:#ddd2bc;--hair:#e9e0cb;--tint:#fbf7ec;
+--acc:#8a5a12;--acc-ink:#fff8ea;--acct:#f3e8cf;
+--ok:#1c6b45;--okt:#e7f2e8;--no:#a52a1c;--not:#fae9e4;--mark:#6d4aff;--warn:#96690f;
+--c1:#5b3df0;--t1:#ece7fd;--c2:#0b7a6a;--t2:#e0f0ec;--c3:#b02a7d;--t3:#f9e4f0;
+--c4:#1d4ed8;--t4:#e4ebfc;--c5:#c2410c;--t5:#fbe9dd;--c6:#92600a;--t6:#f6ecd4}
+:root[data-modo=editorial] body{background:var(--bg);font-size:16px;line-height:1.65}
+:root[data-modo=editorial] h1{font-size:clamp(34px,6vw,48px)}
+:root[data-modo=editorial] .card{padding:34px 0}
+:root[data-modo=editorial] .card h2{font-size:26px}
+:root[data-modo=editorial] .q{font-size:22px;line-height:1.55}
+:root[data-modo=editorial] .op{border-radius:4px;background:var(--tint)}
+:root[data-modo=editorial] .op b{border-radius:4px}
+:root[data-modo=editorial] .btn{border-radius:4px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+:root[data-modo=editorial] .btn.g{background:transparent;color:var(--ink);border-color:var(--line)}
+:root[data-modo=editorial] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no)}
+:root[data-modo=editorial] .cert,:root[data-modo=editorial] .mini{border-radius:4px;background:var(--tint);box-shadow:none}
+:root[data-modo=editorial] .carta{border-radius:4px;background:var(--tint)}
+:root[data-modo=editorial] .carta:not(.off):hover{transform:none;box-shadow:0 10px 22px -18px var(--sc)}
+:root[data-modo=editorial] nav button[aria-pressed=true]{color:var(--ink);background:linear-gradient(90deg,var(--acc),var(--acc)) bottom/100% 2px no-repeat}
+:root[data-modo=editorial] .bar i{background:var(--acc)}
+:root[data-modo=editorial] .modo-seg{border-radius:4px}
+:root[data-modo=editorial] .modo-seg button{border-radius:3px}
+:root[data-modo=editorial] input[type=search],:root[data-modo=editorial] .campo input,:root[data-modo=editorial] textarea{border-radius:4px;background:var(--tint)}
+
+/* ---------- C · Arcade: escuro vibrante, neon nos destaques ---------- */
+:root[data-modo=arcade]{color-scheme:dark;
+--bg:#0a0e1a;--ink:#f2f4ff;--mut:#a9b2d4;--soft:#8d97bd;
+--line:#263157;--hair:#1a2342;--tint:#101736;
+--acc:#3dff9e;--acc-ink:#04240f;--acct:#0d2b1a;
+--ok:#3dff9e;--okt:#0d2b1a;--no:#ff7d9c;--not:#33121f;--mark:#b78bff;--warn:#ffd23d;
+--c1:#b78bff;--t1:#251a47;--c2:#3dffc8;--t2:#0b2e27;--c3:#ff7dd1;--t3:#36142c;
+--c4:#5ea8ff;--t4:#12294d;--c5:#ff9a3d;--t5:#33200d;--c6:#ffd23d;--t6:#332b0d}
+:root[data-modo=arcade] body{background:radial-gradient(800px 420px at 90% -10%,rgba(124,58,237,.32) 0%,transparent 60%),radial-gradient(700px 420px at -10% 25%,rgba(16,185,129,.20) 0%,transparent 55%),var(--bg)}
+:root[data-modo=arcade] h1{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+:root[data-modo=arcade] .card h2,:root[data-modo=arcade] .card h3{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
+:root[data-modo=arcade] .btn{background:linear-gradient(90deg,#3dff9e,#37e0c8);border-color:transparent;color:var(--acc-ink);font-weight:700;box-shadow:0 8px 24px -10px rgba(61,255,158,.75)}
+:root[data-modo=arcade] .btn.g{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
+:root[data-modo=arcade] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no);box-shadow:none}
+:root[data-modo=arcade] nav button[aria-pressed=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--mark)) bottom/100% 2.5px no-repeat}
+:root[data-modo=arcade] .op{border-radius:16px;background:color-mix(in srgb,var(--tint) 60%,transparent)}
+:root[data-modo=arcade] .qz .op:hover:not([disabled]){box-shadow:0 0 0 1px var(--sc),0 10px 26px -18px var(--sc)}
+:root[data-modo=arcade] .cert,:root[data-modo=arcade] .mini{background:color-mix(in srgb,var(--tint) 78%,transparent)}
+:root[data-modo=arcade] .kp .n{color:var(--acc);font-family:var(--sans);font-weight:800}
+:root[data-modo=arcade] .big span{color:var(--acc);font-family:var(--sans);font-weight:800}
+:root[data-modo=arcade] .carta:not(.off){box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 35%,transparent),0 16px 34px -20px var(--sc)}
+:root[data-modo=arcade] .carta:not(.off):hover{box-shadow:0 0 0 1px var(--sc),0 20px 40px -18px var(--sc)}
+:root[data-modo=arcade] .destaque{border-color:var(--mark);background:linear-gradient(135deg,var(--t1),var(--t3));box-shadow:0 16px 36px -22px var(--mark)}
+:root[data-modo=arcade] .destaque-prox{border-color:var(--acc);box-shadow:0 14px 32px -20px var(--acc)}
+:root[data-modo=arcade] .bar i{background:linear-gradient(90deg,var(--acc),var(--c2),var(--mark))}
+:root[data-modo=arcade] .tag{color:var(--acc);font-weight:700;letter-spacing:.06em}
+:root[data-modo=arcade] .pts.up{color:var(--acc)}
+:root[data-modo=arcade] #toast{background:#131c3d;color:var(--ink);border:1px solid var(--mark)}
+
+@media (prefers-reduced-motion:reduce){
+.modo-seg button{transition:none}
+:root[data-modo=arcade] .carta:not(.off):hover{transform:none}
+}
