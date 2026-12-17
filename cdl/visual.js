@@ -89,10 +89,15 @@ function flutua(pts){
 }
 
 /* App instalável: liga a página ao manifesto e guarda o site no aparelho. */
-(()=>{ const h=document.head, add=(tag,attrs)=>{ const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); h.appendChild(e); };
-  if(!document.querySelector('link[rel="manifest"]')) add("link",{rel:"manifest",href:"/manifest.webmanifest"});
-  add("meta",{name:"theme-color",content:"#15171c"}); add("link",{rel:"icon",type:"image/svg+xml",href:"/icons/icon.svg"}); add("link",{rel:"apple-touch-icon",href:"/icons/icon.svg"});
-  if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{})); })();
+/* Manifesto, theme-color e ícones ficam estáticos no <head> (sem duplicar).
+   Aqui só registramos o service worker, sempre checando versão nova. */
+(()=>{ if(!("serviceWorker" in navigator)) return;
+  let ultima=0;
+  const registrar=()=>navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"})
+    .then(r=>{ const agora=Date.now(); if(agora-ultima>3600000){ ultima=agora; return r.update(); } }).catch(()=>{});
+  addEventListener("load",registrar);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") registrar(); });
+})();
 
 /* Ajustes da revisão: cor do "acertou no chute" e aba ativa sempre visível na barra. */
 (()=>{ const st=document.createElement("style");

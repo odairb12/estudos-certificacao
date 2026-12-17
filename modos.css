@@ -25,7 +25,7 @@
 :root[data-modo=jornada] .btn{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
 :root[data-modo=jornada] .btn.g{background:transparent;color:var(--ink);border-color:var(--line)}
 :root[data-modo=jornada] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no)}
-:root[data-modo=jornada] nav button[aria-pressed=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--c5)) bottom/100% 2.5px no-repeat}
+:root[data-modo=jornada] nav button[aria-selected=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--c5)) bottom/100% 2.5px no-repeat}
 :root[data-modo=jornada] .op{border-radius:16px;background:color-mix(in srgb,var(--tint) 55%,transparent)}
 :root[data-modo=jornada] .cert,:root[data-modo=jornada] .mini{background:color-mix(in srgb,var(--tint) 72%,transparent)}
 :root[data-modo=jornada] .destaque-prox{border-color:var(--acc);background:linear-gradient(135deg,var(--acct),transparent)}
@@ -53,7 +53,7 @@
 :root[data-modo=editorial] .cert,:root[data-modo=editorial] .mini{border-radius:4px;background:var(--tint);box-shadow:none}
 :root[data-modo=editorial] .carta{border-radius:4px;background:var(--tint)}
 :root[data-modo=editorial] .carta:not(.off):hover{transform:none;box-shadow:0 10px 22px -18px var(--sc)}
-:root[data-modo=editorial] nav button[aria-pressed=true]{color:var(--ink);background:linear-gradient(90deg,var(--acc),var(--acc)) bottom/100% 2px no-repeat}
+:root[data-modo=editorial] nav button[aria-selected=true]{color:var(--ink);background:linear-gradient(90deg,var(--acc),var(--acc)) bottom/100% 2px no-repeat}
 :root[data-modo=editorial] .bar i{background:var(--acc)}
 :root[data-modo=editorial] .modo-seg{border-radius:4px}
 :root[data-modo=editorial] .modo-seg button{border-radius:3px}
@@ -73,7 +73,7 @@
 :root[data-modo=arcade] .btn{background:linear-gradient(90deg,#3dff9e,#37e0c8);border-color:transparent;color:var(--acc-ink);font-weight:700;box-shadow:0 8px 24px -10px rgba(61,255,158,.75)}
 :root[data-modo=arcade] .btn.g{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
 :root[data-modo=arcade] .btn.perigo{background:transparent;color:var(--no);border-color:var(--no);box-shadow:none}
-:root[data-modo=arcade] nav button[aria-pressed=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--mark)) bottom/100% 2.5px no-repeat}
+:root[data-modo=arcade] nav button[aria-selected=true]{color:var(--acc);background:linear-gradient(90deg,var(--acc),var(--mark)) bottom/100% 2.5px no-repeat}
 :root[data-modo=arcade] .op{border-radius:16px;background:color-mix(in srgb,var(--tint) 60%,transparent)}
 :root[data-modo=arcade] .qz .op:hover:not([disabled]){box-shadow:0 0 0 1px var(--sc),0 10px 26px -18px var(--sc)}
 :root[data-modo=arcade] .cert,:root[data-modo=arcade] .mini{background:color-mix(in srgb,var(--tint) 78%,transparent)}
@@ -92,3 +92,68 @@
 .modo-seg button{transition:none}
 :root[data-modo=arcade] .carta:not(.off):hover{transform:none}
 }
+
+/* ---------- Correções do deep review ---------- */
+/* Bordas um pouco mais presentes nos três modos */
+:root[data-modo=jornada]{--line:#38507c;--hair:#24365a}
+:root[data-modo=editorial]{--line:#b3a07c;--hair:#d8c9a8}
+:root[data-modo=arcade]{--line:#3d5088;--hair:#27355e}
+/* Apostas de confiança: nunca viram botão primário preenchido */
+:root[data-modo] .cf .btn{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+:root[data-modo] .cf .btn small{color:var(--mut)}
+:root[data-modo] .cf .btn:nth-child(1):hover{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ink)}
+:root[data-modo] .cf .btn:nth-child(2):hover{border-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,transparent);color:var(--ink)}
+:root[data-modo] .cf .btn:nth-child(3):hover{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink)}
+/* Estados das alternativas acima da roupa do modo */
+:root[data-modo] .op.sel{border-color:var(--acc);background:var(--acct)}
+:root[data-modo] .qz .op.sel{border-color:var(--sc);background:var(--st)}
+:root[data-modo] .op.ok{border-color:var(--ok);background:var(--okt)}
+:root[data-modo] .op.no{border-color:var(--no);background:var(--not)}
+:root[data-modo] .op.ok b{border-color:var(--ok);color:var(--ok);background:transparent}
+:root[data-modo] .op.no b{border-color:var(--no);color:var(--no);background:transparent}
+:root[data-modo] .btn.w{background:var(--no);border-color:var(--no);color:#fff;box-shadow:none}
+:root[data-modo=editorial] .btn.w{color:#fff8ea}
+/* Texto bloqueado legível, sem opacidade derrubando contraste */
+:root[data-modo] .trava{opacity:1}
+:root[data-modo] .trava p,:root[data-modo] .trava .note{color:var(--mut)}
+:root[data-modo] .trilha li.travada{opacity:1}
+:root[data-modo] .trilha li.travada .tx{color:var(--mut)}
+/* Alvos de toque de pelo menos 44px */
+.modo-seg button{min-height:44px}
+:root[data-modo] .btn.sm{min-height:44px}
+:root[data-modo] .grid button{width:44px;height:44px}
+:root[data-modo] .navseta{width:44px;height:44px}
+:root[data-modo] #gf .chip{min-height:44px!important}
+:root[data-modo] .subabas a{display:inline-flex;align-items:center;min-height:44px}
+:root[data-modo] .sw{min-height:44px}
+:root[data-modo] details summary{min-height:44px}
+:root[data-modo] .voltar{display:inline-flex;align-items:center;min-height:44px}
+:root[data-modo] .como>summary{min-height:44px}
+/* Jornada na entrada do curso */
+.jornada{border:1px solid var(--line);border-radius:16px;padding:6px 18px 14px;margin:14px 0 6px;background:color-mix(in srgb,var(--tint) 65%,transparent)}
+.jornada .pq{margin:14px 0 4px}
+.jornada p{margin:0}
+:root[data-modo=editorial] .jornada{border-radius:4px}
+:root[data-modo=arcade] .jornada{border-color:var(--mark);box-shadow:0 14px 32px -22px var(--mark)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Fontes do sistema por modo: sem requisição a terceiros */
+:root[data-modo=jornada]{--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:Georgia,"Times New Roman",serif}
+:root[data-modo=editorial]{--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Iowan Old Style",Palatino,Palatino Linotype,Georgia,serif}
+:root[data-modo=arcade]{--sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--serif:Georgia,"Times New Roman",serif}
+/* Tipografia relativa ao tamanho de fonte do navegador */
+html{font-size:100%}
+:root[data-modo] body{font-size:1rem}
+:root[data-modo] .note,:root[data-modo] .sub{font-size:.875rem}
+:root[data-modo] .chip,:root[data-modo] .st,:root[data-modo] .legenda-cores{font-size:.8125rem}
+:root[data-modo] .cf .btn small,:root[data-modo] .carta .rot,:root[data-modo] .par i{font-size:.75rem}
+:root[data-modo] .mandala .ml{font-size:.75rem}
+/* Alvos de toque restantes (acima da camada compacta injetada) */
+:root[data-modo] .btn{min-height:44px}
+:root[data-modo] nav button{min-height:44px}
+:root[data-modo] .mv .op{min-height:44px}
+:root[data-modo] .inst{min-height:44px}
+:root[data-modo] .cert{min-height:44px}
+/* Botão de entregar/abandonar: texto escuro sobre o vermelho claro dos modos escuros */
+:root[data-modo=jornada] .btn.w{color:#2b0f12}
+:root[data-modo=arcade] .btn.w{color:#2b0a16}

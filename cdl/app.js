@@ -13,7 +13,7 @@ const hoje = () => { const d=new Date(); return d.getFullYear()+"-"+(d.getMonth(
 const novo = () => ({v:3, idx:0, ans:{}, ord:{}, card:{}, day:{d:"",n:0}, tr:null, du:{}, dq:null, pv:null, ph:[], mi:{}, mc:null,
   cfg:{mv:true, da:true}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, rl:{best:0,runs:0,last:0}, cv:{}, lv:0, nome:"", am:null, amr:null});
 let st = novo(), tmp = [], zeraArm = false, entArm = false, msg = "", tab = "t", vista = {}, filtro = 0, verTodas = false, relogio = null;
-let rl = null, rlTimer = null, convite = null, cmpAmigo = null, buscaPares = "", buscaCartas = "", buscaTemas = "";
+let rl = null, rlTimer = null, convite = null, cmpAmigo = null, buscaPares = "", buscaCartas = "", buscaTemas = "", impArm = false, impPendente = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -27,12 +27,24 @@ const mmss = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return `${Math.floo
 const idsOk = a => Array.isArray(a) && a.every(i=>Number.isInteger(i) && Q[i]);
 const sinal = n => n>0?`+${n}`:`${n}`;
 const cod = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const decod = s => { try{ s=String(s).trim().replace(/^.*[?&]duelo=/,"").replace(/[&#].*$/,"").replace(/-/g,"+").replace(/_/g,"/"); return JSON.parse(decodeURIComponent(escape(atob(s)))); }catch(e){ return null; } };
+const decodUm = t => { try{ t=t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; return JSON.parse(decodeURIComponent(escape(atob(t)))); }catch(e){ return null; } };
+/* Aceita código puro, link com ?duelo= e a mensagem completa que o próprio site gera. */
+const decod = s => {
+  const txt=String(s||"").trim();
+  const direto=decodUm(txt.replace(/^.*[?&]duelo=/,"").replace(/[&#].*$/,""));
+  if(direto && typeof direto==="object") return direto;
+  const candidatos=txt.match(/[A-Za-z0-9_-]{16,}/g)||[];
+  for(const c of candidatos){ const o=decodUm(c); if(o && typeof o==="object" && (Array.isArray(o.i)||Array.isArray(o.r))) return o; }
+  return null;
+};
+const normTxt = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const objetoPuro = x => !!x && typeof x==="object" && !Array.isArray(x);
+function anunciar(txt){ const e=document.getElementById("anuncio"); if(e){ e.textContent=""; requestAnimationFrame(()=>{ e.textContent=txt; }); } }
 
 /* ---------- Salvar e carregar ---------- */
 function salvar(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); return true; }catch(e){ return false; } }
 function limpar(s){
-  if(!s || typeof s!=="object") return null;
+  if(!objetoPuro(s)) return null;
   const n = novo(), num = x => Number.isFinite(x);
   if(Number.isInteger(s.idx) && s.idx>=0 && s.idx<=Q.length) n.idx=s.idx;
   for(const k in (s.ans||{})){ const i=+k, a=s.ans[k];
@@ -43,16 +55,32 @@ function limpar(s){
   for(const k in (s.card||{})){ const i=+k, c=s.card[k];
     if(Q[i] && c && num(c.box) && num(c.due)) n.card[i]={box:Math.max(0,Math.min(5,c.box|0)), due:c.due, n:c.n|0, ch:c.ch|0, er:c.er|0}; }
   if(s.day && typeof s.day.d==="string") n.day={d:s.day.d, n:s.day.n|0};
-  if(s.tr && idsOk(s.tr.fila)) n.tr={fila:s.tr.fila, pos:s.tr.pos|0, cur:null, ok:s.tr.ok|0, ch:s.tr.ch|0, tot:s.tr.tot|0, pts:s.tr.pts|0};
+  if(s.tr && idsOk(s.tr.fila) && s.tr.fila.length){
+    const pos=Math.max(0,Math.min(s.tr.fila.length,s.tr.pos|0));
+    let cur=null; const c=s.tr.cur, qi=s.tr.fila[pos];
+    if(pos<s.tr.fila.length && objetoPuro(c) && Array.isArray(c.sel) && c.sel.length===Q[qi].k && c.sel.every(x=>Number.isInteger(x)&&x>=0&&x<Q[qi].o.length) && [0,1,2].includes(c.conf)){
+      cur={sel:[...new Set(c.sel)], ok:acertou(qi,c.sel), conf:c.conf, pts:APOSTA[c.conf][acertou(qi,c.sel)?0:1]};
+      if(objetoPuro(c.mv) && Number.isInteger(c.mv.alvo) && c.mv.alvo>=0 && c.mv.alvo<Q[qi].o.length && Array.isArray(c.mv.opts) && c.mv.opts.every(x=>Number.isInteger(x)&&x>=0&&x<Q[qi].o.length))
+        cur.mv={alvo:c.mv.alvo, opts:c.mv.opts.slice(0,4), pick:(c.mv.pick===null||c.mv.pick===-1||c.mv.opts.includes(c.mv.pick))?c.mv.pick:null};
+      if(objetoPuro(c.da) && Number.isInteger(c.da.o) && c.da.o>=0 && c.da.o<Q[qi].o.length) cur.da={o:c.da.o, ver:!!c.da.ver};
+    }
+    n.tr={fila:s.tr.fila, pos, cur, ok:s.tr.ok|0, ch:s.tr.ch|0, tot:s.tr.tot|0, pts:s.tr.pts|0};
+  }
   for(const k in (s.du||{})){ const d=s.du[k]; if(D.some(x=>x.id===k) && d) n.du[k]={c:d.c|0, t:d.t|0}; }
-  if(s.pv && idsOk(s.pv.ids) && num(s.pv.ini) && num(s.pv.dur)){
+  if(s.pv && idsOk(s.pv.ids) && s.pv.ids.length && num(s.pv.ini) && num(s.pv.dur) && s.pv.dur>0){
     const sel={}; for(const k in (s.pv.sel||{})){ const i=+k; if(s.pv.ids.includes(i) && Array.isArray(s.pv.sel[k])) sel[i]=s.pv.sel[k].filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length).slice(0,Q[i].k); }
     const mark={}; for(const k in (s.pv.mark||{})) if(s.pv.ids.includes(+k)) mark[+k]=true;
-    n.pv={tipo:s.pv.tipo==="r"?"r":"c", ids:s.pv.ids, sel, mark, pos:Math.min(s.pv.pos|0, s.pv.ids.length-1), ini:s.pv.ini, dur:s.pv.dur, fim:s.pv.fim&&num(s.pv.fim.t)?s.pv.fim:null};
+    const fim=objetoPuro(s.pv.fim)&&num(s.pv.fim.t)&&num(s.pv.fim.ok)&&num(s.pv.fim.pct)
+      ? {t:s.pv.fim.t, ok:Math.max(0,Math.min(s.pv.ids.length,s.pv.fim.ok|0)), pct:Math.max(0,Math.min(100,Math.round(s.pv.fim.pct))), sec:objetoPuro(s.pv.fim.sec)?s.pv.fim.sec:{}, tempo:num(s.pv.fim.tempo)?s.pv.fim.tempo:0, porTempo:!!s.pv.fim.porTempo} : null;
+    n.pv={tipo:s.pv.tipo==="r"?"r":"c", ids:s.pv.ids, sel, mark, pos:Math.max(0,Math.min(s.pv.pos|0, s.pv.ids.length-1)), ini:s.pv.ini, dur:s.pv.dur, fim};
   }
-  if(Array.isArray(s.ph)) n.ph=s.ph.filter(h=>h&&num(h.pct)&&num(h.t)).slice(-20);
+  if(Array.isArray(s.ph)) n.ph=s.ph.filter(h=>objetoPuro(h)&&num(h.pct)&&h.pct>=0&&h.pct<=100&&num(h.t)).map(h=>({t:h.t,tipo:h.tipo==="r"?"r":"c",n:Math.max(0,h.n|0),ok:Math.max(0,h.ok|0),pct:Math.round(h.pct),sec:objetoPuro(h.sec)?h.sec:{}})).slice(-20);
   for(const k in (s.mi||{})){ const m=s.mi[k], mm=M.find(x=>x.id===k);
-    if(mm && m && Array.isArray(m.resp)) n.mi[k]={pos:Math.min(m.pos|0, mm.p.length), resp:m.resp.filter(x=>Number.isInteger(x)).slice(0,mm.p.length), ord:Array.isArray(m.ord)?m.ord:[], fins:m.fins|0, best:m.best|0, vidas:num(m.vidas)?m.vidas:(mm.vidas||0), falhou:!!m.falhou}; }
+    if(mm && objetoPuro(m) && Array.isArray(m.resp)){
+      const resp=m.resp.slice(0,mm.p.length).map((x,j)=>Number.isInteger(x)&&x>=0&&x<mm.p[j].o.length?x:null);
+      const ordValida=Array.isArray(m.ord)&&m.ord.length===mm.p.length&&m.ord.every((o,j)=>Array.isArray(o)&&o.length===mm.p[j].o.length&&[...o].sort((a,b)=>a-b).every((x,y)=>x===y));
+      n.mi[k]={pos:Math.max(0,Math.min(m.pos|0, mm.p.length)), resp, ord:ordValida?m.ord:[], fins:Math.max(0,m.fins|0), best:Math.max(0,Math.min(mm.p.length,m.best|0)), vidas:num(m.vidas)?Math.max(0,m.vidas):(mm.vidas||0), falhou:!!m.falhou};
+    } }
   if(typeof s.mc==="string" && n.mi[s.mc]) n.mc=s.mc;
   if(s.cfg){ if(typeof s.cfg.mv==="boolean") n.cfg.mv=s.cfg.mv; if(typeof s.cfg.da==="boolean") n.cfg.da=s.cfg.da; }
   if(s.mo) n.mo={c:s.mo.c|0, t:s.mo.t|0};
@@ -62,12 +90,25 @@ function limpar(s){
   for(const k in (s.cv||{})) if(C.some(c=>c.id===k)) n.cv[k]=true;
   if(num(s.lv)) n.lv=Math.max(0,Math.min(CARGOS.length-1,s.lv|0));
   if(typeof s.nome==="string") n.nome=s.nome.slice(0,30);
-  if(s.am && idsOk(s.am.ids)) n.am={ids:s.am.ids, pos:Math.min(s.am.pos|0,s.am.ids.length), sel:s.am.sel&&typeof s.am.sel==="object"?s.am.sel:{}, ini:num(s.am.ini)?s.am.ini:Date.now(), de:typeof s.am.de==="string"?s.am.de.slice(0,30):"", fim:s.am.fim||null};
-  if(s.amr && idsOk(s.amr.i) && Array.isArray(s.amr.r)) n.amr=s.amr;
-  if(s.amEu && idsOk(s.amEu.i) && Array.isArray(s.amEu.r)) n.amEu=s.amEu;
+  if(s.am && idsOk(s.am.ids) && s.am.ids.length){
+    const sel={}; for(const k in (objetoPuro(s.am.sel)?s.am.sel:{})){ const i=+k; if(s.am.ids.includes(i)&&Array.isArray(s.am.sel[k])) sel[i]=[...new Set(s.am.sel[k].filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))].slice(0,Q[i].k); }
+    n.am={ids:s.am.ids, pos:Math.max(0,Math.min(s.am.pos|0,s.am.ids.length-1)), sel, ini:num(s.am.ini)?s.am.ini:Date.now(), de:typeof s.am.de==="string"?s.am.de.slice(0,30):"", fim:objetoPuro(s.am.fim)&&num(s.am.fim.t)?{t:s.am.fim.t}:null};
+  }
+  const resultadoOk=o=>objetoPuro(o)&&idsOk(o.i)&&o.i.length&&Array.isArray(o.r)&&o.r.length===o.i.length&&o.r.every(x=>x===0||x===1);
+  if(resultadoOk(s.amr)) n.amr={i:s.amr.i,r:s.amr.r,t:num(s.amr.t)?s.amr.t:0,n:typeof s.amr.n==="string"?s.amr.n.slice(0,30):""};
+  if(resultadoOk(s.amEu)) n.amEu={i:s.amEu.i,r:s.amEu.r,t:num(s.amEu.t)?s.amEu.t:0,n:typeof s.amEu.n==="string"?s.amEu.n.slice(0,30):""};
   if(typeof s.amDesafio==="string" && s.amDesafio.length<400) n.amDesafio=s.amDesafio;
   return n;
 }
+/* Importação é mais estrita que a leitura local: exige o formato que o próprio site copia. */
+function validarImportacao(s){
+  if(!objetoPuro(s)) return null;
+  if(![2,3].includes(s.v)) return null;
+  if(!objetoPuro(s.ans)||!objetoPuro(s.card)||!objetoPuro(s.day)||!objetoPuro(s.cfg)) return null;
+  if(!Number.isFinite(s.pts)) return null;
+  return limpar(s);
+}
+const temProgresso = x => Object.keys(x.ans).length>0 || Object.keys(x.card).length>0 || x.pts!==0 || x.ph.length>0 || Object.keys(x.cv).length>0 || Object.values(x.mi).some(m=>m.fins>0||m.pos>0);
 function carregar(){
   try{ const v3=limpar(JSON.parse(localStorage.getItem(KEY)||"null")); if(v3) return v3; }catch(e){}
   try{ const v2=JSON.parse(localStorage.getItem(OLD)||"null"); const n=limpar(v2); if(!n) return null;
@@ -128,6 +169,7 @@ function registrar(i, sel, conf){
   }
   if(ok && st.cfg.da && DA[i]) a.da = {o:DA[i][0], ver:false};
   st.ans[i]=a; cartao(i, ok, conf);
+  anunciar((ok?"Resposta certa. ":"Resposta errada. ")+sinal(pts)+" pontos.");
   if(ok) festa(conf===2?8:22); flutua(pts);
   checar();
   return a;
@@ -177,6 +219,7 @@ function ligarQuestao(i, commit, a){
     const o=+b.dataset.o;
     if(q.k===2) tmp = tmp.includes(o) ? tmp.filter(x=>x!==o) : (tmp.length<2?[...tmp,o]:tmp);
     else tmp=[o];
+    anunciar(tmp.length+" de "+q.k+" alternativa(s) selecionada(s).");
     render();
   });
   document.querySelectorAll(raiz+"[data-c]").forEach(b=>b.onclick=()=>commit(+b.dataset.c));
@@ -214,8 +257,16 @@ function treino(){
     const prox=Object.values(st.card).filter(c=>c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
     let h=`<div class="card">`;
     h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok} acertos com confiança, ${tr.ch} no chute. Saldo da sessão: <b>${sinal(tr.pts||0)} pontos</b>.</p>` : `<h2>Sua sessão de hoje</h2>`;
+    const dom=Object.values(st.card).filter(c=>c.box>=3).length;
+    const cartasN=C.filter(c=>st.cv[c.id]).length, missoesN=M.filter(m=>st.mi[m.id]&&st.mi[m.id].fins>0).length;
+    const passo = dev ? `Revisar as ${dev} questões vencidas` : (novasDisp>0 ? `Aprender ${Math.max(0,novasDisp)} questões novas` : (prox?`Descansar: a próxima revisão vence ${quando(prox.due)}`:"Treinar as mais fracas"));
+    h+=`<div class="jornada">
+      <p class="pq">Onde você está</p><p>${dom} de ${Q.length} questões dominadas · cargo de ${CARGOS[st.lv].n} · ${st.pts} pontos.</p>
+      <p class="pq">Seu próximo passo de hoje</p><p><b>${passo}.</b></p>
+      <p class="pq">O que você já conquistou</p><p>${cartasN} de ${C.length} cartas · ${missoesN} de ${M.length} missões concluídas.</p>
+    </div>`;
     h+=heroMandala(st)+`<div class="kp"><div><span class="n">${dev}</span><span class="note">revisões vencidas</span></div><div><span class="n">${Math.max(0,novasDisp)}</span><span class="note">novas hoje (até ${NOVOS})</span></div><div><span class="n">${st.pts}</span><span class="note">pontos · ${CARGOS[st.lv].n}</span></div></div>
-    <p class="note">Antes de cada resposta você aposta na sua confiança: certeza vale +3 ou −3, «acho que sim» +2 ou −1, chute +1 ou 0. Erros e chutes voltam na mesma sessão; o que você acerta com certeza volta em 1, 3, 7, 16 e 35 dias.</p>`;
+    <p class="note">Antes de cada resposta você aposta na sua confiança: certeza vale +3 ou −3, «acho que sim» +2 ou −1, chute +1 ou 0. Erros e chutes voltam na mesma sessão. Acertando com certeza, a questão volta em 3 dias, depois 16 e 35. Acertando com «acho que sim», volta em 1, 3, 7, 16 e 35 dias.</p>`;
     h+= (dev||novasDisp>0) ? `<div class="row"><button class="btn" id="iniTr">Começar treino</button></div>`
        : `<p>Nada pendente agora.${prox?` A próxima revisão vence ${quando(prox.due)}.`:""}</p><div class="row"><button class="btn" id="extTr">Treinar as mais fracas mesmo assim</button></div>`;
     el.innerHTML=h+`</div>`+ferramentas();
@@ -229,6 +280,7 @@ function treino(){
     ${questaoHTML(i,a,a?a.sel:tmp)}
     ${a&&!aguardandoMotivo(a)?`<div class="row"><span></span><button class="btn" id="proxTr">Próxima →</button></div>`:""}</div>`+ferramentas();
   ligarQuestao(i, conf=>{
+    if(tr.cur) return;
     const nova=!st.card[i];
     const r=registrar(i,tmp,conf); tr.cur=r; tr.tot++; tr.pts=(tr.pts||0)+r.pts;
     if(nova) st.day.n++;
@@ -356,9 +408,18 @@ function todas(){
   }
   el.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>ir(+b.dataset.j));
   const on=(id,f)=>{const e=$(id); if(e) e.onclick=f;};
-  on("abrePainel",()=>{ $("painelQ").classList.remove("hide"); const cur=$("painelQ").querySelector(".cur"); if(cur) cur.focus(); });
-  on("painelFecha",()=>$("painelQ").classList.add("hide"));
-  $("painelQ").onclick=e=>{ if(e.target.id==="painelQ") e.target.classList.add("hide"); };
+  const fecharPainel=()=>{ $("painelQ").classList.add("hide"); const a=$("abrePainel"); if(a) a.focus(); };
+  on("abrePainel",()=>{ $("painelQ").classList.remove("hide"); const cur=$("painelQ").querySelector("button.cur")||$("painelFecha"); if(cur) cur.focus(); });
+  on("painelFecha",fecharPainel);
+  $("painelQ").onclick=e=>{ if(e.target.id==="painelQ") fecharPainel(); };
+  $("painelQ").addEventListener("keydown",e=>{
+    if(e.key!=="Tab") return;
+    const focaveis=[...$("painelQ").querySelectorAll("button:not([disabled])")];
+    if(!focaveis.length) return;
+    const primeiro=focaveis[0], ultimo=focaveis[focaveis.length-1];
+    if(e.shiftKey&&document.activeElement===primeiro){ e.preventDefault(); ultimo.focus(); }
+    else if(!e.shiftKey&&document.activeElement===ultimo){ e.preventDefault(); primeiro.focus(); }
+  });
   on("ant",()=>ir(st.idx-1)); on("prox",()=>ir(st.idx+1)); on("verPr",()=>aba("p"));
   on("refaz",()=>{ delete vista[st.idx]; st.ord[st.idx]=shuffle([...Q[st.idx].o.keys()]); tmp=[]; salvar(); render(); });
   ligarFerramentas();
@@ -438,8 +499,8 @@ function duelos(){
   if(dq && dq.pos<dq.fila.length) return jogarPares(el, dq);
   const taxa=d=>{const s=st.du[d.id]; return s&&s.t?Math.round(s.c/s.t*100):null;};
   const listaPares=()=>{
-    const t=buscaPares.trim().toLowerCase();
-    const pares=D.filter(d=>!t||(d.a+" "+d.b).toLowerCase().includes(t));
+    const t=normTxt(buscaPares.trim());
+    const pares=D.filter(d=>!t||normTxt(d.a+" "+d.b+" "+d.r).includes(t));
     if(!pares.length) return `<div class="vazio"><p>Nenhum par encontrado para «${esc(buscaPares)}».</p><button class="btn g sm" id="paresLimpar">Limpar busca</button></div>`;
     return pares.map(d=>{const t2=taxa(d);return `<div class="dp"><div><span class="par"><b>${d.a}</b><i>vs</i><b>${d.b}</b></span><div class="tr"><i style="width:${t2||0}%"></i></div><span class="note">${t2===null?"Ainda não treinado":`${t2}% de acerto em ${st.du[d.id].t}`}</span></div><button class="btn g sm" data-par="${d.id}" aria-label="Treinar: ${esc(d.a)} × ${esc(d.b)}">Treinar: ${d.a} × ${d.b}</button></div>`;}).join("");
   };
@@ -615,8 +676,10 @@ function cartas(){
       <p><span class="rot">Poder</span>${c.poder}</p><p><span class="rot">Fraqueza</span>${c.fraq}</p><p><span class="rot">Rival</span>${c.rival}</p></div>`
     :`<div class="carta off s${c.s}"><div class="cband">${ico(c.s,26)}<span>Bloqueada</span>${cadeado()}</div><h3>${c.n}</h3><p class="note">${feitas} de ${c.q.length} ${c.q.length===1?"questão aprendida":"questões aprendidas"}</p><button class="btn g sm" data-ct="${c.id}" aria-label="Treinar para revelar: ${esc(c.n)}">Treinar: ${c.n}</button></div>`; };
   const grupos=()=>{
-    const t=buscaCartas.trim().toLowerCase();
-    const filtradas=C.filter(c=>!t||(c.n+" "+c.poder+" "+c.fraq+" "+c.rival+" "+S[c.s]).toLowerCase().includes(t));
+    const t=normTxt(buscaCartas.trim());
+    const filtradas=C.filter(c=>{ if(!t) return true;
+      const texto=st.cv[c.id] ? (c.n+" "+c.poder+" "+c.fraq+" "+c.rival+" "+S[c.s]) : (c.n+" "+S[c.s]);
+      return normTxt(texto).includes(t); });
     if(!filtradas.length) return `<div class="vazio"><p>Nenhuma carta encontrada para «${esc(buscaCartas)}».</p><button class="btn g sm" id="cartasLimpar">Limpar busca</button></div>`;
     return Object.keys(S).map(sec=>{
       const doGrupo=filtradas.filter(c=>c.s==+sec).sort((a,b)=>((st.cv[b.id]?1:0)-(st.cv[a.id]?1:0))||a.n.localeCompare(b.n,"pt-BR"));
@@ -655,12 +718,12 @@ function progresso(){
     ${cal(0)!==null&&st.cal[0].t>=5&&cal(0)<80?`<p class="note">Você erra ${100-cal(0)}% das vezes em que diz ter certeza. Na prova, desconfie das respostas que parecem óbvias.</p>`:""}
     ${st.mo.t?`<p class="note">Errar com motivo: ${Math.round(st.mo.c/st.mo.t*100)}% de motivos certos em ${st.mo.t}.</p>`:""}</div>`;
   const secoesHTML=()=>{
-    const busca=buscaTemas.trim().toLowerCase();
+    const busca=normTxt(buscaTemas.trim());
     let achou=false;
     const html=Object.keys(S).map(sec=>{
       const qs=Q.map((_,i)=>i).filter(i=>Q[i].s==+sec), d=qs.filter(i=>cs[i]&&cs[i].box>=3).length;
       const temas=[...new Set(qs.map(i=>T[i]))]
-        .filter(t=>!busca||t.toLowerCase().includes(busca)||S[sec].toLowerCase().includes(busca))
+        .filter(t=>!busca||normTxt(t+" "+S[sec]+" "+qs.filter(i=>T[i]===t).map(i=>Q[i].q+" "+Q[i].o.map(o=>o[0]).join(" ")).join(" ")).includes(busca))
         .map(t=>{ const ti=qs.filter(i=>T[i]===t), td=ti.filter(i=>cs[i]&&cs[i].box>=3).length, ta=ti.filter(i=>cs[i]&&cs[i].box<3).length;
           const naoVistas=ti.length-td-ta;
           const fraqueza=1-(td+ta*0.5)/ti.length;
@@ -725,9 +788,21 @@ function ligarFerramentas(){
     try{ await navigator.clipboard.writeText(t); msg="Progresso copiado. No outro aparelho, use «Colar progresso»."; render(); }
     catch(e){ msg="Não deu para copiar automaticamente. Copie o texto abaixo."; render(); const imp=document.querySelector(".view:not(.hide) #imp"); if(imp){ imp.classList.remove("hide"); const tx=imp.querySelector("textarea"); tx.value=t; tx.select(); } } });
   on("abrirImp",()=>{ const imp=q("imp"); if(imp) imp.classList.toggle("hide"); });
-  on("impOk",()=>{ let n=null; try{ n=limpar(JSON.parse(q("impT").value)); }catch(e){}
-    if(!n){ msg="Texto de progresso inválido."; render(); const imp=document.querySelector(".view:not(.hide) #imp"); if(imp) imp.classList.remove("hide"); return; }
-    st=n; vista={}; for(const i in st.ans) vista[i]=st.ans[i]; salvar(); msg="Progresso carregado."; render(); });
+  on("impOk",()=>{ const texto=q("impT").value;
+    let n=(impArm&&impPendente)?impPendente:null;
+    if(!n){ try{ n=validarImportacao(JSON.parse(texto)); }catch(e){} }
+    const reabrir=()=>{ const imp=document.querySelector(".view:not(.hide) #imp"); if(imp){ imp.classList.remove("hide"); const tx=imp.querySelector("textarea"); if(tx) tx.value=texto; } };
+    if(!n){ impArm=false; impPendente=null; msg="Texto de progresso inválido: nada foi alterado. Cole o texto completo copiado em «Copiar progresso»."; render(); reabrir(); return; }
+    if(temProgresso(st) && !impArm){
+      impArm=true; impPendente=n;
+      msg=`Isso substitui seu progresso atual (${Object.keys(st.ans).length} respostas, ${st.pts} pontos) pelo colado (${Object.keys(n.ans).length} respostas, ${n.pts} pontos). Toque de novo em «Carregar progresso» para confirmar.`;
+      render(); reabrir();
+      const b=document.querySelector(".view:not(.hide) #impOk"); if(b) b.textContent="Confirmar e substituir meu progresso";
+      return;
+    }
+    impArm=false; impPendente=null; st=n; vista={}; for(const i in st.ans) vista[i]=st.ans[i];
+    novasCartas(); st.lv=cargoAtual();
+    salvar(); msg="Progresso carregado."; render(); });
 }
 
 /* ---------- Glossário ---------- */
@@ -785,6 +860,8 @@ function termosGlossario(){
       if(!alvo[0].toLowerCase().includes(g[0].toLowerCase().replace(/\s*\(.*?\)/,""))){
         alvo[3]=[alvo[3],`Também aparece como «${g[0]}».`].filter(Boolean).join(" ");
       }
+      if(g[2] && g[2].length>alvo[2].length && !alvo[2].includes(g[2])) alvo[2]=g[2];
+      else if(g[2] && !alvo[2].includes(g[2]) && !alvo[3].includes(g[2])) alvo[3]=[alvo[3],g[2]].filter(Boolean).join(" ");
       return;
     }
     const chave=norm(g[0])+"|"+g[1];
@@ -795,12 +872,12 @@ function termosGlossario(){
   return saida;
 }
 function glossario(){
-  const t=$("busca").value.trim().toLowerCase();
+  const t=normTxt($("busca").value.trim());
   $("buscaLimpar").hidden=!t;
   const termos=termosGlossario();
-  $("gf").innerHTML=[0,...Object.keys(S).map(Number)].map(sec=>`<button class="chip ${filtro===sec?"y":""}" data-f="${sec}" style="min-height:36px;cursor:pointer" aria-pressed="${filtro===sec}">${sec?"Seção "+sec:"Todas"}</button>`).join("");
+  $("gf").innerHTML=[0,...Object.keys(S).map(Number)].map(sec=>`<button class="chip ${filtro===sec?"y":""}" data-f="${sec}" style="min-height:44px;cursor:pointer" aria-pressed="${filtro===sec}">${sec?"Seção "+sec:"Todas"}</button>`).join("");
   $("gf").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ filtro=+b.dataset.f; glossario(); });
-  const it=termos.filter(g=>(!filtro||g[1]===filtro)&&(!t||(g[0]+" "+g[2]+" "+g[3]).toLowerCase().includes(t)));
+  const it=termos.filter(g=>(!filtro||g[1]===filtro)&&(!t||normTxt(g[0]+" "+g[2]+" "+g[3]).includes(t)));
   if(!it.length){
     $("gl").innerHTML=`<p class="note">0 de ${termos.length} termos</p><div class="vazio"><p>Nenhum termo encontrado para «${esc($("busca").value.trim())}»${filtro?` na seção ${filtro}`:""}. Confira a grafia ou limpe a busca para ver o glossário inteiro.</p><button class="btn g sm" id="glLimpar">Limpar busca</button></div>`;
     $("glLimpar").onclick=()=>{ $("busca").value=""; filtro=0; glossario(); $("busca").focus(); };
@@ -823,7 +900,20 @@ function caminho(x){ return "/cdl/"+ROTAS[x]+(x==="q"&&st.idx<Q.length?"/"+(st.i
 function sincronizarURL(x, substituir){
   try{ const c=caminho(x); if(location.pathname!==c) history[substituir?"replaceState":"pushState"]({aba:x},"",c); }catch(e){}
 }
-function render(){ ({t:treino,x:prova,q:todas,d:duelos,m:missoes,c:cartas,p:progresso,g:glossario})[tab](); }
+function descritorFoco(){
+  const e=document.activeElement;
+  if(!e||e===document.body) return null;
+  if(e.id) return "#"+CSS.escape(e.id);
+  for(const a of ["data-o","data-c","data-po","data-ao","data-mo","data-p","data-r","data-j","data-k","data-par","data-ct","data-tema","data-go","data-mi","data-duelo","data-m","data-da","data-pv","data-f"])
+    if(e.hasAttribute(a)) return `[${a}="${CSS.escape(e.getAttribute(a))}"]`;
+  return null;
+}
+function render(){
+  const sel=descritorFoco();
+  ({t:treino,x:prova,q:todas,d:duelos,m:missoes,c:cartas,p:progresso,g:glossario})[tab]();
+  if(sel){ const e=document.querySelector(".view:not(.hide) "+sel)||document.querySelector(sel);
+    if(e && !e.disabled && document.activeElement!==e) e.focus({preventScroll:true}); }
+}
 function atualizarSetasNav(){
   const nav=$("abas"), w=$("navw"); if(!nav||!w) return;
   w.classList.toggle("tem-esq",nav.scrollLeft>4);
@@ -835,7 +925,7 @@ function aba(x, opcoes){
   if(x!=="x") clearInterval(relogio);
   if(x!=="d" && rl){ clearInterval(rlTimer); rl=null; }
   tab=x;
-  ABAS.forEach(k=>{ $("v"+k).classList.toggle("hide",k!==x); $("b"+k).setAttribute("aria-pressed",k===x); });
+  ABAS.forEach(k=>{ $("v"+k).classList.toggle("hide",k!==x); const b=$("b"+k); b.setAttribute("aria-selected",k===x?"true":"false"); b.tabIndex=k===x?0:-1; });
   if(push) sincronizarURL(x,false);
   try{ $("b"+x).scrollIntoView({block:"nearest",inline:"nearest"}); }catch(e){}
   render();
@@ -847,6 +937,16 @@ function rotaAtual(){
   return {tab:ROTA_TAB[m[1]], questao:m[2]?Math.max(0,Math.min(Q.length-1,+m[2]-1)):null};
 }
 ABAS.forEach(k=>$("b"+k).onclick=()=>{ msg=""; aba(k); });
+$("abas").addEventListener("keydown",e=>{
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
+  e.preventDefault();
+  let j=ABAS.indexOf(tab);
+  if(e.key==="ArrowRight") j=(j+1)%ABAS.length;
+  if(e.key==="ArrowLeft") j=(j-1+ABAS.length)%ABAS.length;
+  if(e.key==="Home") j=0;
+  if(e.key==="End") j=ABAS.length-1;
+  msg=""; aba(ABAS[j]); $("b"+ABAS[j]).focus();
+});
 $("navEsq").onclick=()=>$("abas").scrollBy({left:-220,behavior:"smooth"});
 $("navDir").onclick=()=>$("abas").scrollBy({left:220,behavior:"smooth"});
 $("abas").addEventListener("scroll",atualizarSetasNav,{passive:true});
@@ -854,12 +954,12 @@ addEventListener("resize",atualizarSetasNav);
 addEventListener("popstate",()=>{
   const r=rotaAtual(); if(!r) return;
   if(r.tab==="q"&&r.questao!==null){ st.idx=r.questao; tmp=[]; salvar(); }
-  aba(r.tab,{push:false});
+  aba(r.tab,{push:false}); sincronizarURL(r.tab,true);
 });
 $("busca").addEventListener("input",glossario);
 $("buscaLimpar").onclick=()=>{ $("busca").value=""; glossario(); $("busca").focus(); };
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){ const pf=$("painelQ"); if(pf&&!pf.classList.contains("hide")){ pf.classList.add("hide"); return; } }
+  if(e.key==="Escape"){ const pf=$("painelQ"); if(pf&&!pf.classList.contains("hide")){ pf.classList.add("hide"); const a=$("abrePainel"); if(a) a.focus(); return; } }
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(tab==="d" && rl && !rl.acabou){ if(e.key==="1"||e.key==="ArrowLeft") respRelampago(0); if(e.key==="2"||e.key==="ArrowRight") respRelampago(1); return; }
   if(tab==="q"){ if(e.key==="ArrowLeft") ir(st.idx-1); if(e.key==="ArrowRight") ir(st.idx+1); }
@@ -872,7 +972,7 @@ novasCartas(); { const k=cargoAtual(); if(k>st.lv) st.lv=k; }
 try{ const p=new URLSearchParams(location.search).get("duelo"); if(p){ const o=decod(p); if(o && idsOk(o.i) && o.i.length<=20) convite=o; } }catch(e){}
 const rota=rotaAtual();
 if(convite){ if(st.am && st.am.fim) st.am=null; aba("d",{push:false}); sincronizarURL("d",true); }
-else if(rota){ if(rota.tab==="q"&&rota.questao!==null){ st.idx=rota.questao; salvar(); } aba(rota.tab,{push:false}); }
+else if(rota){ if(rota.tab==="q"&&rota.questao!==null){ st.idx=rota.questao; salvar(); } aba(rota.tab,{push:false}); sincronizarURL(rota.tab,true); }
 else if(st.pv && !st.pv.fim){ msg="Você tem uma prova em andamento na aba Prova."; aba("x",{push:false}); sincronizarURL("x",true); }
 else { if(st.tr && st.tr.pos<st.tr.fila.length && !msg) msg="Continuando o treino de onde você parou."; aba("t",{push:false}); sincronizarURL("t",true); }
 }
