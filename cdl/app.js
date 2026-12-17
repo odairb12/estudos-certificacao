@@ -43,38 +43,54 @@ function anunciar(txt){ const e=document.getElementById("anuncio"); if(e){ e.tex
 
 /* ---------- Salvar e carregar ---------- */
 function salvar(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); return true; }catch(e){ return false; } }
+function sanitizarResposta(i, a){
+  if(!Q[i] || !objetoPuro(a) || !Array.isArray(a.sel)) return null;
+  const sel=[...new Set(a.sel.filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))];
+  if(!sel.length || sel.length>Q[i].k) return null;
+  const conf=[0,1,2].includes(a.conf)?a.conf:null;
+  const ok=sel.length===Q[i].k && acertou(i,sel);
+  const r={sel, ok, conf, pts:conf===null?0:APOSTA[conf][ok?0:1]};
+  if(objetoPuro(a.mv) && Number.isInteger(a.mv.alvo) && a.mv.alvo>=0 && a.mv.alvo<Q[i].o.length && Array.isArray(a.mv.opts) && a.mv.opts.every(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))
+    r.mv={alvo:a.mv.alvo, opts:a.mv.opts.slice(0,4), pick:(a.mv.pick===null||a.mv.pick===-1||a.mv.opts.includes(a.mv.pick))?a.mv.pick:null};
+  if(objetoPuro(a.da) && Number.isInteger(a.da.o) && a.da.o>=0 && a.da.o<Q[i].o.length) r.da={o:a.da.o, ver:!!a.da.ver};
+  return r;
+}
+const resultadoOk = o => objetoPuro(o) && idsOk(o.i) && o.i.length && Array.isArray(o.r) && o.r.length===o.i.length && o.r.every(x=>x===0||x===1);
 function limpar(s){
   if(!objetoPuro(s)) return null;
-  const n = novo(), num = x => Number.isFinite(x);
+  const n = novo(), num = x => Number.isFinite(x), naoNeg = x => Math.max(0, x|0);
   if(Number.isInteger(s.idx) && s.idx>=0 && s.idx<=Q.length) n.idx=s.idx;
-  for(const k in (s.ans||{})){ const i=+k, a=s.ans[k];
-    if(Q[i] && a && Array.isArray(a.sel) && a.sel.every(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))
-      n.ans[i]={sel:a.sel, ok:acertou(i,a.sel), conf:[0,1,2].includes(a.conf)?a.conf:null}; }
+  for(const k in (objetoPuro(s.ans)?s.ans:{})){ const i=+k, r=sanitizarResposta(i,s.ans[k]); if(r) n.ans[i]=r; }
   for(const k in (s.ord||{})){ const i=+k, o=s.ord[k];
     if(Q[i] && Array.isArray(o) && o.length===Q[i].o.length && [...o].sort().every((x,j)=>x===j)) n.ord[i]=o; }
   for(const k in (s.card||{})){ const i=+k, c=s.card[k];
-    if(Q[i] && c && num(c.box) && num(c.due)) n.card[i]={box:Math.max(0,Math.min(5,c.box|0)), due:c.due, n:c.n|0, ch:c.ch|0, er:c.er|0}; }
-  if(s.day && typeof s.day.d==="string") n.day={d:s.day.d, n:s.day.n|0};
+    if(Q[i] && c && num(c.box) && num(c.due)) n.card[i]={box:Math.max(0,Math.min(5,c.box|0)), due:c.due, n:naoNeg(c.n), ch:naoNeg(c.ch), er:naoNeg(c.er)}; }
+  if(s.day && typeof s.day.d==="string") n.day={d:s.day.d, n:naoNeg(s.day.n)};
   if(s.tr && idsOk(s.tr.fila) && s.tr.fila.length){
     const pos=Math.max(0,Math.min(s.tr.fila.length,s.tr.pos|0));
-    let cur=null; const c=s.tr.cur, qi=s.tr.fila[pos];
-    if(pos<s.tr.fila.length && objetoPuro(c) && Array.isArray(c.sel) && c.sel.length===Q[qi].k && c.sel.every(x=>Number.isInteger(x)&&x>=0&&x<Q[qi].o.length) && [0,1,2].includes(c.conf)){
-      cur={sel:[...new Set(c.sel)], ok:acertou(qi,c.sel), conf:c.conf, pts:APOSTA[c.conf][acertou(qi,c.sel)?0:1]};
-      if(objetoPuro(c.mv) && Number.isInteger(c.mv.alvo) && c.mv.alvo>=0 && c.mv.alvo<Q[qi].o.length && Array.isArray(c.mv.opts) && c.mv.opts.every(x=>Number.isInteger(x)&&x>=0&&x<Q[qi].o.length))
-        cur.mv={alvo:c.mv.alvo, opts:c.mv.opts.slice(0,4), pick:(c.mv.pick===null||c.mv.pick===-1||c.mv.opts.includes(c.mv.pick))?c.mv.pick:null};
-      if(objetoPuro(c.da) && Number.isInteger(c.da.o) && c.da.o>=0 && c.da.o<Q[qi].o.length) cur.da={o:c.da.o, ver:!!c.da.ver};
-    }
-    n.tr={fila:s.tr.fila, pos, cur, ok:s.tr.ok|0, ch:s.tr.ch|0, tot:s.tr.tot|0, pts:s.tr.pts|0};
+    let cur=null; const qi=s.tr.fila[pos];
+    if(pos<s.tr.fila.length){ const r=sanitizarResposta(qi,s.tr.cur); if(r && r.sel.length===Q[qi].k && r.conf!==null) cur=r; }
+    n.tr={fila:s.tr.fila, pos, cur, ok:naoNeg(s.tr.ok), ch:naoNeg(s.tr.ch), tot:naoNeg(s.tr.tot), pts:s.tr.pts|0};
+    if(cur) n.ans[qi]=cur;
   }
-  for(const k in (s.du||{})){ const d=s.du[k]; if(D.some(x=>x.id===k) && d) n.du[k]={c:d.c|0, t:d.t|0}; }
+  for(const k in (s.du||{})){ const d=s.du[k]; if(D.some(x=>x.id===k) && objetoPuro(d)) n.du[k]={t:naoNeg(d.t), c:Math.min(naoNeg(d.c),naoNeg(d.t))}; }
+  if(objetoPuro(s.dq) && Array.isArray(s.dq.fila) && s.dq.fila.length && s.dq.fila.every(par=>Array.isArray(par)&&D.some(d=>d.id===par[0]&&Number.isInteger(par[1])&&par[1]>=0&&par[1]<d.p.length))){
+    const pos=Math.max(0,Math.min(s.dq.fila.length,s.dq.pos|0));
+    let cur=null;
+    if(pos<s.dq.fila.length && objetoPuro(s.dq.cur) && [0,1].includes(s.dq.cur.pick)){
+      const [id,k]=s.dq.fila[pos], d=D.find(x=>x.id===id);
+      cur={pick:s.dq.cur.pick, ok:s.dq.cur.pick===d.p[k][1]};
+    }
+    n.dq={fila:s.dq.fila.map(par=>[par[0],par[1]]), pos, cur, ok:naoNeg(s.dq.ok), tot:naoNeg(s.dq.tot)};
+  }
   if(s.pv && idsOk(s.pv.ids) && s.pv.ids.length && num(s.pv.ini) && num(s.pv.dur) && s.pv.dur>0){
     const sel={}; for(const k in (s.pv.sel||{})){ const i=+k; if(s.pv.ids.includes(i) && Array.isArray(s.pv.sel[k])) sel[i]=s.pv.sel[k].filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length).slice(0,Q[i].k); }
     const mark={}; for(const k in (s.pv.mark||{})) if(s.pv.ids.includes(+k)) mark[+k]=true;
     const fim=objetoPuro(s.pv.fim)&&num(s.pv.fim.t)&&num(s.pv.fim.ok)&&num(s.pv.fim.pct)
-      ? {t:s.pv.fim.t, ok:Math.max(0,Math.min(s.pv.ids.length,s.pv.fim.ok|0)), pct:Math.max(0,Math.min(100,Math.round(s.pv.fim.pct))), sec:objetoPuro(s.pv.fim.sec)?s.pv.fim.sec:{}, tempo:num(s.pv.fim.tempo)?s.pv.fim.tempo:0, porTempo:!!s.pv.fim.porTempo} : null;
+      ? {t:s.pv.fim.t, ok:Math.max(0,Math.min(s.pv.ids.length,s.pv.fim.ok|0)), pct:Math.max(0,Math.min(100,Math.round(s.pv.fim.pct))), sec:Object.fromEntries(Object.entries(objetoPuro(s.pv.fim.sec)?s.pv.fim.sec:{}).filter(([k2,v])=>S[k2]&&Array.isArray(v)&&v.length===2&&v.every(x=>Number.isFinite(x)&&x>=0)).map(([k2,v])=>[k2,[Math.min(v[0]|0,v[1]|0),v[1]|0]])), tempo:num(s.pv.fim.tempo)?s.pv.fim.tempo:0, porTempo:!!s.pv.fim.porTempo} : null;
     n.pv={tipo:s.pv.tipo==="r"?"r":"c", ids:s.pv.ids, sel, mark, pos:Math.max(0,Math.min(s.pv.pos|0, s.pv.ids.length-1)), ini:s.pv.ini, dur:s.pv.dur, fim};
   }
-  if(Array.isArray(s.ph)) n.ph=s.ph.filter(h=>objetoPuro(h)&&num(h.pct)&&h.pct>=0&&h.pct<=100&&num(h.t)).map(h=>({t:h.t,tipo:h.tipo==="r"?"r":"c",n:Math.max(0,h.n|0),ok:Math.max(0,h.ok|0),pct:Math.round(h.pct),sec:objetoPuro(h.sec)?h.sec:{}})).slice(-20);
+  if(Array.isArray(s.ph)) n.ph=s.ph.filter(h=>objetoPuro(h)&&num(h.pct)&&h.pct>=0&&h.pct<=100&&num(h.t)).map(h=>({t:h.t,tipo:h.tipo==="r"?"r":"c",n:Math.max(0,h.n|0),ok:Math.max(0,h.ok|0),pct:Math.round(h.pct),sec:Object.fromEntries(Object.entries(objetoPuro(h.sec)?h.sec:{}).filter(([k2,v])=>S[k2]&&Array.isArray(v)&&v.length===2&&v.every(x=>Number.isFinite(x)&&x>=0)).map(([k2,v])=>[k2,[Math.min(v[0]|0,v[1]|0),v[1]|0]]))})).slice(-20);
   for(const k in (s.mi||{})){ const m=s.mi[k], mm=M.find(x=>x.id===k);
     if(mm && objetoPuro(m) && Array.isArray(m.resp)){
       const resp=m.resp.slice(0,mm.p.length).map((x,j)=>Number.isInteger(x)&&x>=0&&x<mm.p[j].o.length?x:null);
@@ -83,10 +99,10 @@ function limpar(s){
     } }
   if(typeof s.mc==="string" && n.mi[s.mc]) n.mc=s.mc;
   if(s.cfg){ if(typeof s.cfg.mv==="boolean") n.cfg.mv=s.cfg.mv; if(typeof s.cfg.da==="boolean") n.cfg.da=s.cfg.da; }
-  if(s.mo) n.mo={c:s.mo.c|0, t:s.mo.t|0};
+  if(objetoPuro(s.mo)) n.mo={t:naoNeg(s.mo.t), c:Math.min(naoNeg(s.mo.c),naoNeg(s.mo.t))};
   if(num(s.pts)) n.pts=s.pts|0;
-  if(s.cal) for(const k of [0,1,2]) if(s.cal[k]) n.cal[k]={c:s.cal[k].c|0, t:s.cal[k].t|0};
-  if(s.rl) n.rl={best:s.rl.best|0, runs:s.rl.runs|0, last:s.rl.last|0};
+  if(objetoPuro(s.cal)) for(const k of [0,1,2]) if(objetoPuro(s.cal[k])) n.cal[k]={t:naoNeg(s.cal[k].t), c:Math.min(naoNeg(s.cal[k].c),naoNeg(s.cal[k].t))};
+  if(objetoPuro(s.rl)) n.rl={best:naoNeg(s.rl.best), runs:naoNeg(s.rl.runs), last:naoNeg(s.rl.last)};
   for(const k in (s.cv||{})) if(C.some(c=>c.id===k)) n.cv[k]=true;
   if(num(s.lv)) n.lv=Math.max(0,Math.min(CARGOS.length-1,s.lv|0));
   if(typeof s.nome==="string") n.nome=s.nome.slice(0,30);
@@ -94,7 +110,6 @@ function limpar(s){
     const sel={}; for(const k in (objetoPuro(s.am.sel)?s.am.sel:{})){ const i=+k; if(s.am.ids.includes(i)&&Array.isArray(s.am.sel[k])) sel[i]=[...new Set(s.am.sel[k].filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))].slice(0,Q[i].k); }
     n.am={ids:s.am.ids, pos:Math.max(0,Math.min(s.am.pos|0,s.am.ids.length-1)), sel, ini:num(s.am.ini)?s.am.ini:Date.now(), de:typeof s.am.de==="string"?s.am.de.slice(0,30):"", fim:objetoPuro(s.am.fim)&&num(s.am.fim.t)?{t:s.am.fim.t}:null};
   }
-  const resultadoOk=o=>objetoPuro(o)&&idsOk(o.i)&&o.i.length&&Array.isArray(o.r)&&o.r.length===o.i.length&&o.r.every(x=>x===0||x===1);
   if(resultadoOk(s.amr)) n.amr={i:s.amr.i,r:s.amr.r,t:num(s.amr.t)?s.amr.t:0,n:typeof s.amr.n==="string"?s.amr.n.slice(0,30):""};
   if(resultadoOk(s.amEu)) n.amEu={i:s.amEu.i,r:s.amEu.r,t:num(s.amEu.t)?s.amEu.t:0,n:typeof s.amEu.n==="string"?s.amEu.n.slice(0,30):""};
   if(typeof s.amDesafio==="string" && s.amDesafio.length<400) n.amDesafio=s.amDesafio;
@@ -110,8 +125,16 @@ function validarImportacao(s){
 }
 const temProgresso = x => Object.keys(x.ans).length>0 || Object.keys(x.card).length>0 || x.pts!==0 || x.ph.length>0 || Object.keys(x.cv).length>0 || Object.values(x.mi).some(m=>m.fins>0||m.pos>0);
 function carregar(){
-  try{ const v3=limpar(JSON.parse(localStorage.getItem(KEY)||"null")); if(v3) return v3; }catch(e){}
-  try{ const v2=JSON.parse(localStorage.getItem(OLD)||"null"); const n=limpar(v2); if(!n) return null;
+  try{ const bruto=localStorage.getItem(KEY), obj=JSON.parse(bruto||"null");
+    if(objetoPuro(obj) && obj.v===3){ const v3=limpar(obj); if(v3) return v3; }
+    else if(objetoPuro(obj) && Number.isFinite(obj.v) && obj.v>3){
+      try{ localStorage.setItem(KEY+"_backup_v"+obj.v, bruto); }catch(e){}
+      msg="Encontrei um progresso de uma versão mais nova do site e guardei uma cópia de segurança sem apagá-lo.";
+    }
+  }catch(e){}
+  try{ const v2=JSON.parse(localStorage.getItem(OLD)||"null");
+    if(!objetoPuro(v2) || ![undefined,2].includes(v2.v)) return null;
+    const n=limpar(v2); if(!n) return null;
     for(const i in n.ans){ const ok=n.ans[i].ok; n.card[i]={box:ok?1:0, due:Date.now()+(ok?DIA:0), n:1, ch:0, er:ok?0:1}; }
     msg="Trouxe as respostas da versão anterior para a revisão espaçada."; return n; }catch(e){ return null; }
 }
@@ -185,7 +208,7 @@ function questaoHTML0(i, a, sel){
   ord.forEach((o,pos)=>{
     const [txt,ex]=q.o[o], c=certo(i,o), s=sel.includes(o);
     let cls="op"; if(a){ if(c) cls+=" ok"; else if(s) cls+=" no"; } else if(s) cls+=" sel";
-    h+=`<button class="${cls}" data-o="${o}" ${a?"disabled":""}><b>${L[pos]}</b><span>${txt}</span></button>`;
+    h+=`<button class="${cls}" data-o="${o}" aria-pressed="${sel.includes(o)}" ${a?"disabled":""}><b>${L[pos]}</b><span>${txt}</span></button>`;
     if(a && !desafio) h+=`<div class="ex ${c?"ok":(s?"no":"")}"><strong>${c?"Correta.":"Incorreta."}</strong> ${ex}</div>`;
   });
   if(!a){
@@ -308,7 +331,7 @@ function entregar(porTempo){
   pv.ids.forEach(i=>{ const s=Q[i].s, sel=pv.sel[i]||[], c=acertou(i,sel); sec[s]=sec[s]||[0,0]; sec[s][1]++; if(c){ sec[s][0]++; ok++; }
     else { const k=st.card[i]||{box:0,due:0,n:0,ch:0,er:0}; k.box=0; k.due=Date.now(); k.er++; k.n++; st.card[i]=k; } });
   const pct=Math.round(ok/pv.ids.length*100);
-  pv.fim={t:Date.now(), ok, pct, sec, tempo:Math.min(Date.now()-pv.ini, pv.dur), porTempo:!!porTempo};
+  pv.fim={t:Date.now(), ok, pct, sec, tempo:Math.min(Date.now()-pv.ini, pv.dur), porTempo:!!porTempo}; anunciar(`Prova entregue. ${ok} de ${pv.ids.length} certas, ${pct} por cento.`);
   st.ph.push({t:Date.now(), tipo:pv.tipo, n:pv.ids.length, ok, pct, sec}); st.ph=st.ph.slice(-20);
   entArm=false; checar(); salvar(); render(); window.scrollTo(0,0);
 }
@@ -338,7 +361,7 @@ function prova(){
     <details><summary>Ver todas as questões da prova</summary><div class="grid">${pv.ids.map((j,k)=>`<button data-k="${k}" class="${(pv.sel[j]||[]).length===Q[j].k?"fe":""} ${pv.mark[j]?"mk":""} ${k===pv.pos?"cur":""}" aria-label="Questão ${k+1}">${k+1}</button>`).join("")}</div><p class="note"><span class="lg y"></span>respondida <span class="lg m"></span>marcada para revisar</p></details>
     <div class="meta"><span class="chip">${ms?"Escolha DUAS":"Escolha UMA"}</span></div>
     <div class="q">${q.q}</div>
-    ${ordem(i).map((o,pos)=>`<button class="op ${sel.includes(o)?"sel":""}" data-po="${o}"><b>${L[pos]}</b><span>${q.o[o][0]}</span></button>`).join("")}
+    ${ordem(i).map((o,pos)=>`<button class="op ${sel.includes(o)?"sel":""}" data-po="${o}" aria-pressed="${sel.includes(o)}"><b>${L[pos]}</b><span>${q.o[o][0]}</span></button>`).join("")}
     <div class="row">
       <button class="btn g" id="pAnt" ${pv.pos===0?"disabled":""}>← Anterior</button>
       <button class="btn g ${pv.mark[i]?"mkb":""}" id="pMark">${pv.mark[i]?"Marcada para revisar":"Marcar para revisar"}</button>
@@ -399,7 +422,7 @@ function todas(){
   } else {
     const i=st.idx, a=vista[i]||null;
     const posSecao=Q.slice(0,i+1).filter(q=>q.s===Q[i].s).length, totSecao=Q.filter(q=>q.s===Q[i].s).length;
-    el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Questão ${i+1} de ${Q.length} · ${posSecao}ª de ${totSecao} da seção ${Q[i].s} · ${feitas} respondidas · ${st.pts} pontos</span><button class="btn g sm" id="abrePainel">Ir para outra questão</button></div>
+    el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Questão ${i+1} de ${Q.length} · ${posSecao}ª de ${totSecao} da seção ${Q[i].s} · ${feitas} respondidas · ${st.pts} pontos</span><button class="btn g sm" id="abrePainel" aria-haspopup="dialog" aria-controls="painelQ">Ir para outra questão</button></div>
       ${questaoHTML(i,a,a?a.sel:tmp)}
       <div class="row"><button class="btn g" id="ant" ${i===0?"disabled":""}>← Anterior</button>
       ${a&&!aguardandoMotivo(a)?`<button class="btn g" id="refaz">Refazer</button>`:""}
@@ -455,7 +478,7 @@ function respRelampago(j){
   if(ok){ rl.combo++; rl.ok++; rl.maxc=Math.max(rl.maxc,rl.combo); rl.pts+= rl.combo>=6?3:rl.combo>=3?2:1; }
   else { rl.combo=0; rl.fim-=3000; }
   const s=st.du[id]||{c:0,t:0}; s.t++; if(ok) s.c++; st.du[id]=s;
-  rl.flash={ok, txt: ok?"":`${cor?d.b:d.a}`};
+  rl.flash={ok, txt: ok?"":`${cor?d.b:d.a}`}; anunciar(ok?"Certo.":`Errado. Era ${cor?d.b:d.a}.`);
   rl.pos++; render();
 }
 function novoDesafio(){
@@ -512,7 +535,7 @@ function duelos(){
     <div class="card" id="duelo-amigo"><h2>Desafio com um amigo</h2><p>Gere 10 questões e mande o link. Vocês respondem as mesmas questões e comparam o resultado.</p>
       <label class="campo">Seu nome no desafio<input id="nome" maxlength="30" value="${esc(st.nome)}" placeholder="Como seu amigo vai te ver"></label>
       <div class="row"><button class="btn" id="criaD">Criar desafio e enviar</button><button class="btn g" id="jogaD">Fazer o meu primeiro</button></div>
-      <details style="margin-top:12px"><summary><span>Comparar com o resultado de um amigo</span></summary><textarea id="cmpT" placeholder="Cole aqui o código de resultado que seu amigo mandou" aria-label="Código de resultado do amigo"></textarea><div class="row"><button class="btn g sm" id="cmpOk">Comparar</button></div></details>
+      <details style="margin-top:12px"><summary><span>Comparar com o resultado de um amigo</span></summary><textarea id="cmpT" placeholder="Cole aqui a mensagem ou o código que seu amigo mandou" aria-label="Código de resultado do amigo"></textarea><div class="row"><button class="btn g sm" id="cmpOk">Comparar</button></div></details>
       <p class="note" id="amMsg"></p></div>
     <div class="card" id="duelo-pares">${dq&&dq.tot?`<h3>Rodada concluída: ${dq.ok} de ${dq.tot}</h3>`:""}<h2>Pares de serviços parecidos</h2>
       <p class="note">A prova costuma colocar lado a lado serviços parecidos. Escolha entre os dois e veja a regra que os separa.</p>
@@ -534,7 +557,7 @@ function duelos(){
     $("amMsg").textContent = r===null ? `Copie e envie este link: ${url}` : r;
     st.amDesafio=c; salvar(); };
   $("jogaD").onclick=()=>{ const c=st.amDesafio||novoDesafio(); st.amDesafio=c; const o=decod(c); if(o) iniciarAmigo(o.i, ""); };
-  $("cmpOk").onclick=()=>{ const o=decod($("cmpT").value); if(!o||!idsOk(o.i)||!Array.isArray(o.r)){ $("amMsg").textContent="Código de resultado inválido."; return; } st.amr=o; salvar(); compararAmigo(el, o); };
+  $("cmpOk").onclick=()=>{ const o=decod($("cmpT").value); if(!resultadoOk(o)){ $("amMsg").textContent="Código de resultado inválido."; return; } st.amr={i:o.i,r:o.r,t:Number.isFinite(o.t)?o.t:0,n:typeof o.n==="string"?o.n.slice(0,30):""}; salvar(); compararAmigo(el, st.amr); };
   const ac=$("aceita"); if(ac) ac.onclick=()=>{ const o=convite; convite=null; limparURL(); iniciarAmigo(o.i, o.n||""); };
   const rc=$("recusa"); if(rc) rc.onclick=()=>{ convite=null; limparURL(); render(); };
 }
@@ -547,7 +570,7 @@ function jogarPares(el, dq){
     <div class="duo">${[d.a,d.b].map((n,j)=>`<button class="op ${cur?(j===cor?"ok":(cur.pick===j?"no":"")):""}" data-p="${j}" ${cur?"disabled":""}><span>${n}</span></button>`).join("")}</div>
     ${cur?`<div class="ver ${cur.ok?"ok":"no"}">${cur.ok?"Certo.":"Não."} A resposta é ${cor?d.b:d.a}.</div><div class="ex ok"><strong>Regra:</strong> ${d.r}</div><div class="row"><span></span><button class="btn" id="proxDu">Próxima →</button></div>`:""}</div>`;
   el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
-    const j=+b.dataset.p, ok=j===cor; dq.cur={pick:j,ok}; dq.tot++; if(ok) dq.ok++;
+    const j=+b.dataset.p, ok=j===cor; dq.cur={pick:j,ok}; dq.tot++; if(ok) dq.ok++; anunciar(ok?"Certo.":`Errado. A resposta é ${cor?d.b:d.a}.`);
     const s=st.du[id]||{c:0,t:0}; s.t++; if(ok) s.c++; st.du[id]=s;
     if(!ok) dq.fila.splice(Math.min(dq.pos+3,dq.fila.length),0,[id,k]);
     salvar(); render();
@@ -561,7 +584,7 @@ function jogarAmigo(el){
     <div class="bar"><i style="width:${Math.round(am.pos/am.ids.length*100)}%"></i></div>
     <div class="meta"><span class="chip">${ms?"Escolha DUAS":"Escolha UMA"}</span></div>
     <div class="q">${q.q}</div>
-    ${ordem(i).map((o,pos)=>`<button class="op ${sel.includes(o)?"sel":""}" data-ao="${o}"><b>${L[pos]}</b><span>${q.o[o][0]}</span></button>`).join("")}
+    ${ordem(i).map((o,pos)=>`<button class="op ${sel.includes(o)?"sel":""}" data-ao="${o}" aria-pressed="${sel.includes(o)}"><b>${L[pos]}</b><span>${q.o[o][0]}</span></button>`).join("")}
     <div class="row"><span class="note">O gabarito aparece no fim.</span><button class="btn" id="amProx" ${sel.length===q.k?"":"disabled"}>${am.pos===am.ids.length-1?"Ver resultado":"Próxima →"}</button></div></div>`;
   el.querySelectorAll("[data-ao]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.ao; let s=am.sel[i]||[];
     if(ms) s = s.includes(o)? s.filter(x=>x!==o) : (s.length<2?[...s,o]:s); else s=[o];
@@ -575,7 +598,7 @@ function resultadoAmigo(el){
   el.innerHTML=`<div class="card"><h2>Seu resultado</h2><div class="big"><span>${ok}/${am.ids.length}</span></div><p>em ${mmss(am.fim.t*1000)} min${am.de?` · desafio de ${esc(am.de)}`:""}</p>
     <label class="campo">Seu nome no placar<input id="nome2" maxlength="30" value="${esc(st.nome)}" placeholder="Opcional"></label>
     <div class="row"><button class="btn" id="envRes">Enviar meu resultado</button><button class="btn g" id="amNovo">Voltar aos duelos</button></div>
-    <details style="margin-top:12px"><summary>Comparar com o resultado de um amigo</summary><textarea id="cmpT2" placeholder="Cole aqui o código de resultado do seu amigo"></textarea><div class="row"><button class="btn g sm" id="cmpOk2">Comparar</button></div></details>
+    <details style="margin-top:12px"><summary>Comparar com o resultado de um amigo</summary><textarea id="cmpT2" placeholder="Cole aqui a mensagem ou o código do seu amigo"></textarea><div class="row"><button class="btn g sm" id="cmpOk2">Comparar</button></div></details>
     <p class="note" id="amMsg2"></p></div>`+am.ids.map((i,k)=>revisaoHTML(i, am.sel[i]||[], `Questão ${k+1} · ${r[k]?"certa":"errada"}`)).join("");
   $("nome2").oninput=e=>{ st.nome=e.target.value.slice(0,30); salvar(); };
   $("envRes").onclick=async()=>{ const c=cod({v:1, i:am.ids, r, t:am.fim.t, n:st.nome||""});
@@ -584,7 +607,7 @@ function resultadoAmigo(el){
     if(res===null){ try{ await navigator.clipboard.writeText(txt); res="Resultado copiado. Cole na conversa com seu amigo."; }catch(e){ res=`Copie e envie: ${c}`; } }
     $("amMsg2").textContent=res; };
   $("amNovo").onclick=()=>{ st.am=null; salvar(); render(); };
-  $("cmpOk2").onclick=()=>{ const o=decod($("cmpT2").value); if(!o||!idsOk(o.i)||!Array.isArray(o.r)){ $("amMsg2").textContent="Código de resultado inválido."; return; } st.amr=o; salvar(); compararAmigo(el, o, {i:am.ids, r, t:am.fim.t, n:st.nome}); };
+  $("cmpOk2").onclick=()=>{ const o=decod($("cmpT2").value); if(!resultadoOk(o)){ $("amMsg2").textContent="Código de resultado inválido."; return; } st.amr={i:o.i,r:o.r,t:Number.isFinite(o.t)?o.t:0,n:typeof o.n==="string"?o.n.slice(0,30):""}; salvar(); compararAmigo(el, st.amr, {i:am.ids, r, t:am.fim.t, n:st.nome}); };
 }
 function compararAmigo(el, amigo, eu){
   if(!eu) eu=st.amEu;
@@ -661,7 +684,7 @@ function missoes(){
     ${s.ord[s.pos].map((o,pos)=>{ const c=o===0, sel=cur===o; let cls="op"; if(cur!==null){ if(c) cls+=" ok"; else if(sel) cls+=" no"; }
       return `<button class="${cls}" data-mo="${o}" ${cur!==null?"disabled":""}><b>${L[pos]}</b><span>${p.o[o][0]}</span></button>${cur!==null?`<div class="ex ${c?"ok":(sel?"no":"")}"><strong>${c?"Correta.":"Incorreta."}</strong> ${p.o[o][1]}</div>`:""}`; }).join("")}
     ${cur!==null?`<div class="ver ${cur===0?"ok":"no"}">${cur===0?"Boa decisão.":(m.vidas?`Decisão errada. A diretoria perdeu um pouco da confiança.`:"Decisão errada. A equipe segue com a escolha correta.")}</div><p class="ctx">${p.dep}</p><div class="row"><span></span><button class="btn" id="miProx">${s.pos===m.p.length-1?"Ver resultado →":"Próxima decisão →"}</button></div>`:""}</div>`;
-  el.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.mo; s.resp[s.pos]=o; if(o!==0 && m.vidas){ s.vidas--; } salvar(); render(); });
+  el.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.mo; s.resp[s.pos]=o; anunciar(o===0?"Boa decisão.":"Decisão errada."); if(o!==0 && m.vidas){ s.vidas--; } salvar(); render(); });
   const nx=$("miProx"); if(nx) nx.onclick=()=>{
     if(m.vidas && s.vidas<=0){ s.falhou=true; salvar(); render(); window.scrollTo(0,0); return; }
     s.pos++; if(s.pos>=m.p.length){ s.fins++; s.best=Math.max(s.best, s.resp.filter(x=>x===0).length); checar(); } salvar(); render(); window.scrollTo(0,0); };
@@ -801,12 +824,20 @@ function ligarFerramentas(){
       return;
     }
     impArm=false; impPendente=null; st=n; vista={}; for(const i in st.ans) vista[i]=st.ans[i];
-    novasCartas(); st.lv=cargoAtual();
+    novasCartas(); st.lv=Math.max(st.lv,cargoAtual());
     salvar(); msg="Progresso carregado."; render(); });
 }
 
 /* ---------- Glossário ---------- */
 const ALIASES_GLOSSARIO = {
+  "GKE":"GKE (Google Kubernetes Engine)",
+  "Google Kubernetes Engine (GKE)":"GKE (Google Kubernetes Engine)",
+  "DNS (Domain Name System)":"DNS e endereço IP",
+  "Agentic AI / AI agents":"Agentic AI (IA agêntica)",
+  "Google Cloud Observability (operations suite)":"Observabilidade",
+  "Business intelligence (BI)":"Business intelligence e análise de dados",
+  "Dica: SLI, SLO e SLA":"SLI, SLO e SLA",
+  "Latency (latência)":"Latência e largura de banda",
   "Digital transformation":"Transformação digital",
   "IAM (Identity and Access Management)":"IAM",
   "Identity-Aware Proxy (IAP)":"Identity-Aware Proxy",
@@ -912,7 +943,11 @@ function render(){
   const sel=descritorFoco();
   ({t:treino,x:prova,q:todas,d:duelos,m:missoes,c:cartas,p:progresso,g:glossario})[tab]();
   if(sel){ const e=document.querySelector(".view:not(.hide) "+sel)||document.querySelector(sel);
-    if(e && !e.disabled && document.activeElement!==e) e.focus({preventScroll:true}); }
+    if(e && !e.disabled && document.activeElement!==e) e.focus({preventScroll:true});
+    else if(!e || e.disabled){
+      const alvo=document.querySelector(".view:not(.hide) .ver")||document.querySelector(".view:not(.hide) #proxTr,.view:not(.hide) #prox,.view:not(.hide) #miProx,.view:not(.hide) #proxDu");
+      if(alvo){ if(!alvo.hasAttribute("tabindex") && alvo.tagName!=="BUTTON") alvo.setAttribute("tabindex","-1"); alvo.focus({preventScroll:true}); }
+    } }
 }
 function atualizarSetasNav(){
   const nav=$("abas"), w=$("navw"); if(!nav||!w) return;
@@ -961,6 +996,7 @@ $("buscaLimpar").onclick=()=>{ $("busca").value=""; glossario(); $("busca").focu
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){ const pf=$("painelQ"); if(pf&&!pf.classList.contains("hide")){ pf.classList.add("hide"); const a=$("abrePainel"); if(a) a.focus(); return; } }
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.target.closest && e.target.closest("#abas")) return;
   if(tab==="d" && rl && !rl.acabou){ if(e.key==="1"||e.key==="ArrowLeft") respRelampago(0); if(e.key==="2"||e.key==="ArrowRight") respRelampago(1); return; }
   if(tab==="q"){ if(e.key==="ArrowLeft") ir(st.idx-1); if(e.key==="ArrowRight") ir(st.idx+1); }
   if(tab==="x" && st.pv && !st.pv.fim){ const pv=st.pv; if(e.key==="ArrowLeft"&&pv.pos>0){ pv.pos--; salvar(); render(); } if(e.key==="ArrowRight"&&pv.pos<pv.ids.length-1){ pv.pos++; salvar(); render(); } }

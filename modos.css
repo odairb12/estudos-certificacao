@@ -157,3 +157,17 @@ html{font-size:100%}
 /* Botão de entregar/abandonar: texto escuro sobre o vermelho claro dos modos escuros */
 :root[data-modo=jornada] .btn.w{color:#2b0f12}
 :root[data-modo=arcade] .btn.w{color:#2b0a16}
+/* Bordas essenciais (contornos interativos) mais fortes que as divisórias */
+:root[data-modo=jornada]{--edge:#5f7fb8}
+:root[data-modo=editorial]{--edge:#8a7648}
+:root[data-modo=arcade]{--edge:#5f74b8}
+:root[data-modo] .op,:root[data-modo] .btn.g,:root[data-modo] input[type=search],
+:root[data-modo] .campo input,:root[data-modo] textarea,:root[data-modo] .grid button,
+:root[data-modo] .modo-seg,:root[data-modo] .subabas a,:root[data-modo] #gf .chip{border-color:var(--edge)}
+:root[data-modo] .op.ok{border-color:var(--ok)}
+:root[data-modo] .op.no{border-color:var(--no)}
+:root[data-modo] .op.sel{border-color:var(--acc)}
+:root[data-modo] .qz .op.sel{border-color:var(--sc)}
+/* Arcade sem serifada nas questões e números */
+:root[data-modo=arcade]{--serif:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+:root[data-modo=jornada]{--sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
