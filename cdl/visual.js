@@ -91,7 +91,7 @@ function flutua(pts){
 /* App instalável: liga a página ao manifesto e guarda o site no aparelho. */
 (()=>{ const h=document.head, add=(tag,attrs)=>{ const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); h.appendChild(e); };
   if(!document.querySelector('link[rel="manifest"]')) add("link",{rel:"manifest",href:"/manifest.webmanifest"});
-  add("meta",{name:"theme-color",content:"#15171c"}); add("link",{rel:"icon",href:"/icons/icon-192.png"}); add("link",{rel:"apple-touch-icon",href:"/icons/apple-180.png"});
+  add("meta",{name:"theme-color",content:"#15171c"}); add("link",{rel:"icon",type:"image/svg+xml",href:"/icons/icon.svg"}); add("link",{rel:"apple-touch-icon",href:"/icons/icon.svg"});
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{})); })();
 
 /* Ajustes da revisão: cor do "acertou no chute" e aba ativa sempre visível na barra. */

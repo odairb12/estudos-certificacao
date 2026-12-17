@@ -1,10 +1,9 @@
 /* Guarda o site no aparelho para abrir sem internet.
    Com internet, sempre busca a versão nova (e atualiza a cópia); sem internet, usa a cópia guardada. */
-const VERSAO = "estudos-v12";
+const VERSAO = "estudos-v13";
 const ARQUIVOS = [
   "/", "/index.html", "/manifest.webmanifest",
   "/icons/icon.svg", "/icons/maskable.svg",
-  "/icons/icon-192.png", "/icons/maskable-512.png", "/icons/apple-180.png",
   "/cdl/", "/cdl/index.html",
   "/cdl/dados.js?v=5", "/cdl/extra.js?v=7", "/cdl/visual.js?v=8", "/cdl/app.js?v=8",
   "/cdl/treino", "/cdl/prova", "/cdl/questoes", "/cdl/duelos", "/cdl/missoes", "/cdl/cartas", "/cdl/progresso", "/cdl/glossario"
