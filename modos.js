@@ -1,5 +1,6 @@
-/* Modos visuais selecionáveis: Jornada, Editorial e Arcade (padrão).
-   A preferência fica numa chave própria, separada do progresso. */
+/* Modos visuais selecionáveis: Jornada, Editorial e Arcade (padrão),
+   com seletor de cor verde ou azul, ambos quase pretos para concentrar.
+   As preferências ficam em chaves próprias, separadas do progresso. */
 (function () {
   var CHAVE = "estudos-modo-visual";
   var MODOS = [
@@ -8,7 +9,12 @@
     { id: "arcade", nome: "Arcade" }
   ];
   var PADRAO = "arcade";
-  var CORES = { jornada: "#0d1526", editorial: "#f7f2e7", arcade: "#0a0e1a" };
+  var CHAVE_COR = "estudos-cor-visual";
+  var CORES = [
+    { id: "verde", nome: "Verde", tema: "#010604" },
+    { id: "azul", nome: "Azul", tema: "#02060f" }
+  ];
+  var COR_PADRAO = "verde";
 
   function salvo() {
     try {
@@ -16,14 +22,28 @@
       return MODOS.some(function (m) { return m.id === v; }) ? v : PADRAO;
     } catch (e) { return PADRAO; }
   }
+  function corSalva() {
+    try {
+      var v = localStorage.getItem(CHAVE_COR);
+      return CORES.some(function (c) { return c.id === v; }) ? v : COR_PADRAO;
+    } catch (e) { return COR_PADRAO; }
+  }
   function aplicar(id, guardar) {
     document.documentElement.setAttribute("data-modo", id);
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta && CORES[id]) meta.setAttribute("content", CORES[id]);
-    document.querySelectorAll(".modo-seg button").forEach(function (b) {
+    document.querySelectorAll(".modo-seg button[data-modo]").forEach(function (b) {
       b.setAttribute("aria-pressed", b.dataset.modo === id ? "true" : "false");
     });
     if (guardar) { try { localStorage.setItem(CHAVE, id); } catch (e) {} }
+  }
+  function aplicarCor(id, guardar) {
+    document.documentElement.setAttribute("data-cor", id);
+    var cor = CORES.filter(function (c) { return c.id === id; })[0];
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && cor) meta.setAttribute("content", cor.tema);
+    document.querySelectorAll(".modo-seg button[data-cor]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.cor === id ? "true" : "false");
+    });
+    if (guardar) { try { localStorage.setItem(CHAVE_COR, id); } catch (e) {} }
   }
   function montar() {
     document.querySelectorAll("[data-seletor-modo]").forEach(function (alvo) {
@@ -34,15 +54,26 @@
         '<div class="modo-seg" role="group" aria-label="Modo visual">' +
         MODOS.map(function (m) {
           return '<button type="button" data-modo="' + m.id + '" aria-pressed="false">' + m.nome + "</button>";
+        }).join("") + "</div>" +
+        '<span class="modo-rot">Cor</span>' +
+        '<div class="modo-seg" role="group" aria-label="Cor">' +
+        CORES.map(function (c) {
+          return '<button type="button" data-cor="' + c.id + '" aria-pressed="false">' +
+            '<span class="cor-ponto cor-' + c.id + '" aria-hidden="true"></span>' + c.nome + "</button>";
         }).join("") + "</div>";
-      alvo.querySelectorAll("button").forEach(function (b) {
+      alvo.querySelectorAll("button[data-modo]").forEach(function (b) {
         b.addEventListener("click", function () { aplicar(b.dataset.modo, true); });
+      });
+      alvo.querySelectorAll("button[data-cor]").forEach(function (b) {
+        b.addEventListener("click", function () { aplicarCor(b.dataset.cor, true); });
       });
     });
     aplicar(salvo(), false);
+    aplicarCor(corSalva(), false);
   }
-  /* Aplica já, antes do corpo renderizar, para não piscar outro modo. */
+  /* Aplica já, antes do corpo renderizar, para não piscar outro modo ou cor. */
   aplicar(salvo(), false);
+  aplicarCor(corSalva(), false);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montar);
   else montar();
 })();

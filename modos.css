@@ -237,3 +237,37 @@ html{font-size:100%}
 :root[data-modo=arcade] .seq{color:#ffb454;font-weight:600;font-size:13px}
 :root[data-modo=arcade] .ex .oque b{color:var(--mark)}
 :root[data-modo=arcade] .btn{box-shadow:none}
+
+/* ---------- Seletor de cor: verde ou azul, quase pretos ----------
+   Vale nos três modos (Jornada, Editorial e Arcade): a personalidade de
+   cada modo fica, a paleta vira fundo quase preto tingido, sem roxo,
+   para não disputar atenção com a questão. Preferência em data-cor. */
+.cor-ponto{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid var(--edge)}
+.cor-ponto.cor-verde{background:#25c766}
+.cor-ponto.cor-azul{background:#4da3f0}
+:root[data-modo][data-cor=verde]{color-scheme:dark;
+--bg:#010604;--ink:#f2fff5;--mut:#a9c7b2;--soft:#8fb39a;
+--line:#173d26;--hair:#0d2818;--edge:#2e6b45;--tint:#04140b;--surface:#04140b;--surface-2:#072114;
+--acc:#25c766;--acc-ink:#020d07;--acct:rgba(37,199,102,.14);--accent:#25c766;--accent-soft:rgba(37,199,102,.14);
+--ok:#35d07f;--okt:#072114;--no:#ff8b80;--not:#2b1215;--mark:#35d07f;--violet:#35d07f;--warn:#e8c476;
+--c1:#35d07f;--t1:#072114;--c2:#2dd4bf;--t2:#06231f;--c3:#e8a2c0;--t3:#2b1620;
+--c4:#6cb6ff;--t4:#0a1e33;--c5:#ff9a66;--t5:#2e1a0c;--c6:#e8c476;--t6:#29200d}
+:root[data-modo][data-cor=azul]{color-scheme:dark;
+--bg:#02060f;--ink:#f0f7ff;--mut:#a8c2dd;--soft:#8aa8c4;
+--line:#17365c;--hair:#0d2240;--edge:#2e5a8f;--tint:#04101f;--surface:#04101f;--surface-2:#07203d;
+--acc:#4da3f0;--acc-ink:#040d1a;--acct:rgba(77,163,240,.15);--accent:#4da3f0;--accent-soft:rgba(77,163,240,.15);
+--ok:#35d07f;--okt:#072114;--no:#ff8b80;--not:#2b1215;--mark:#4da3f0;--violet:#4da3f0;--warn:#e8c476;
+--c1:#4da3f0;--t1:#07203d;--c2:#2dd4bf;--t2:#06231f;--c3:#e8a2c0;--t3:#2b1620;
+--c4:#6cb6ff;--t4:#0a1e33;--c5:#ff9a66;--t5:#2e1a0c;--c6:#e8c476;--t6:#29200d}
+:root[data-modo][data-cor=verde] body{background:radial-gradient(800px 420px at 90% -10%,rgba(37,199,102,.10),transparent 55%),var(--bg)}
+:root[data-modo][data-cor=azul] body{background:radial-gradient(800px 420px at 90% -10%,rgba(77,163,240,.12),transparent 55%),var(--bg)}
+/* Fundos fixos roxos do Arcade acompanham a cor escolhida */
+:root[data-modo=arcade][data-cor] #grupos{background:var(--surface)}
+:root[data-modo=arcade][data-cor] #toast{background:var(--surface-2);border-color:var(--acc)}
+:root[data-modo=arcade][data-cor] .carta:not(.off){background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 18%,var(--surface)),var(--bg) 72%)}
+:root[data-modo=arcade][data-cor] .rarity{background:color-mix(in srgb,var(--bg) 72%,transparent)}
+:root[data-modo=arcade][data-cor] .bar i,:root[data-modo=arcade][data-cor] .tr i,
+:root[data-modo=arcade][data-cor] .c-xp-fill{background:linear-gradient(90deg,var(--acc),var(--c2))}
+:root[data-modo=arcade][data-cor] .btn{box-shadow:none}
+:root[data-modo][data-cor] .jornada{border-color:var(--line);box-shadow:none}
+:root[data-modo][data-cor] .destaque{border-color:var(--acc);background:linear-gradient(135deg,var(--acct),transparent);box-shadow:none}
