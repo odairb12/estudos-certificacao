@@ -2,7 +2,7 @@
    Ajustes manuais (apelidos, definições novas e melhores) ficam em alias.js. */
 const fs=require("fs");const dir=process.argv[2];
 global.document={readyState:"loading",addEventListener(){},getElementById(){return null},querySelectorAll(){return[]}};global.window=global;
-const m={exports:{}};new Function("module",fs.readFileSync(dir+"/dados.js","utf8")+"\n"+fs.readFileSync(dir+"/extra.js","utf8")+"\n;module.exports={Q,G,C};")(m);const {Q,G,C}=m.exports;
+const m={exports:{}};new Function("module",fs.readFileSync(dir+"/dados.js","utf8")+"\n"+fs.readFileSync(dir+"/extra.js","utf8")+"\n;module.exports={Q,G};")(m);const {Q,G}=m.exports;const C=[];
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ()\/-]/g," ").replace(/\s+/g," ").trim();
 const parts=s=>{const n=norm(s);const out=[n.replace(/\(.*?\)/g,"").trim()];(n.match(/\((.*?)\)/g)||[]).forEach(p=>p.slice(1,-1).split(/,| ou /).forEach(x=>out.push(x.trim())));return out.filter(x=>x.length>1);};
 const DEF={};G.forEach(g=>{if(!DEF[g[0]])DEF[g[0]]=g[2];});C.forEach(c=>{if(!DEF[c.n])DEF[c.n]=c.poder;});

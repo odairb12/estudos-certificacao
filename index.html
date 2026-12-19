@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estudos para certificações</title>
-<meta name="description" content="Treinos de estudo para certificações de nuvem, com revisão espaçada, modo prova, duelos entre conceitos parecidos e glossário.">
+<meta name="description" content="Treinos de estudo para certificações de nuvem, com revisão espaçada, flashcards, prova simulada e glossário.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#010604">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -101,33 +101,30 @@ footer{padding:14px 0 20px;font-size:12px}
 .prox{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;font-size:14px}
 .btn-ir{float:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--acc);color:var(--acc-ink,#fff);font-weight:600}
 @media(max-width:600px){.corpo,.como>summary{padding-left:14px}.capa{width:46px!important;height:46px!important}header p{font-size:12.5px}}
+/* Rodapé com instalação discreta */
+.inst-rod{margin:4px 0 12px}
+.inst-rod>summary{cursor:pointer;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.inst-rod ol{margin:6px 0 8px;padding-left:18px;font-size:13.5px}.inst-rod li{margin:3px 0}
+.inst-rod p{font-size:13px;margin:0 0 8px}
+footer p{margin:0 0 8px}
 </style>
-<link rel="stylesheet" href="/modos.css?v=7">
-<script src="/modos.js?v=3"></script>
+<link rel="stylesheet" href="/modos.css?v=8">
+<script src="/modos.js?v=4"></script>
 </head>
 <body>
 <header><div class="wrap">
   <div><h1>Estudos para certificações</h1>
-  <p>Revisão espaçada, duelos, cartas e missões. O progresso fica salvo neste navegador.</p><div data-seletor-modo></div></div>
-  <svg class="capa" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="1"/><circle cx="60" cy="60" r="36" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 4"/><path d="M41 72a14 14 0 0 1 1.4-27.9A19.5 19.5 0 0 1 79 47a12.5 12.5 0 0 1 0 25z" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/><g class="giro"><circle cx="60" cy="6" r="5.5" fill="var(--c1)"/><circle cx="106.8" cy="33" r="5.5" fill="var(--c2)"/><circle cx="106.8" cy="87" r="5.5" fill="var(--c3)"/><circle cx="60" cy="114" r="5.5" fill="var(--c4)"/><circle cx="13.2" cy="87" r="5.5" fill="var(--c5)"/><circle cx="13.2" cy="33" r="5.5" fill="var(--c6)"/></g><g class="giro2"><circle cx="60" cy="24" r="3" fill="var(--c4)"/><circle cx="96" cy="60" r="3" fill="var(--c3)"/><circle cx="24" cy="60" r="3" fill="var(--c2)"/></g></svg>
+  <p>Progresso salvo neste navegador.</p></div>
 </div></header>
 <main class="wrap" id="list"></main>
-<section class="wrap" aria-labelledby="at"><div class="mini app">
-  <div class="topo"><img class="ic" src="/icons/icon.svg" alt="" width="40" height="40">
-  <div class="tx"><h2 id="at">Instale como app no celular</h2><p class="sub">Ícone na tela inicial, tela cheia e funciona sem internet.</p><p class="ok-app" id="jaApp" hidden>Você já está usando o app.</p></div>
-  <button class="inst" id="instalar" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar</button></div>
-  <details class="como" id="passos"><summary><span>Como instalar</span><span class="seta">›</span></summary><div class="corpo">
+<footer class="wrap">
+  <p class="ok-app" id="jaApp" hidden>Você já está usando o app.</p>
+  <details class="inst-rod" id="passos"><summary>Instalar como app</summary>
+  <p><button class="inst" id="instalar" hidden>Instalar agora</button></p>
   <ol><li><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li><b>iPhone (Safari):</b> botão <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>.</li></ol>
-  <p class="nota">Não precisa de loja nem de conta. No Android, o app usa o mesmo progresso do Chrome; toque e segure o ícone para ir direto ao Treino da CDL. No iPhone, o app guarda um progresso separado do Safari: use "Copiar progresso" no Safari e "Colar progresso" no app.</p></div></details>
-</div></section>
-<section class="wrap" aria-labelledby="wt"><details class="mini wd">
-  <summary><svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="3" width="18" height="34" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.6"/><rect x="14" y="9" width="12" height="9" rx="2" fill="color-mix(in srgb,var(--c4) 25%,transparent)"/><rect x="14.5" y="20" width="5" height="5" rx="1.5" fill="var(--c4)"/><rect x="20.5" y="20" width="5" height="5" rx="1.5" fill="color-mix(in srgb,var(--c4) 35%,transparent)"/><circle cx="16" cy="30" r="1.6" fill="var(--c2)"/><circle cx="20" cy="30" r="1.6" fill="var(--c3)"/><circle cx="24" cy="30" r="1.6" fill="var(--c5)"/></svg>
-  <div class="tx"><h2 id="wt">Widget do Claude (Android, opcional)</h2><p class="sub">Opcional, no Android. Abre só na conta de quem o criou.</p></div><span class="seta">›</span></summary>
-  <div class="corpo"><p>Você toca no serviço certo e vê a regra que separa os dois, na cor da seção.</p>
-  <ol><li>Abra no app do Claude (Android 12 ou mais novo) a conversa em que o widget foi criado.</li><li>No cartão do widget, toque em <b>Add to home screen</b>.</li><li>Escolha o tamanho e o lugar na tela inicial.</li></ol>
-  <p class="nota">O widget roda dentro do app do Claude, por isso não dá para instalá-lo por este site: abra-o pela conversa em que ele foi criado, na conta de quem o criou.</p></div>
-</details></section>
-<footer class="wrap">Questões escritas para estudo, não tiradas das provas oficiais.</footer>
-<script src="/home.js?v=2"></script>
+  <p>Não precisa de loja nem de conta, e funciona sem internet. No iPhone, o app guarda um progresso separado do Safari: use «Copiar progresso» no Safari e «Colar progresso» no app, em Eu.</p></details>
+  <p>Questões escritas para estudo, não tiradas das provas oficiais.</p>
+</footer>
+<script src="/home.js?v=3"></script>
 </body>
 </html>

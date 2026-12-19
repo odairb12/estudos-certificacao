@@ -1,11 +1,27 @@
 {
   "rewrites": [
     {
+      "source": "/cdl/inicio",
+      "destination": "/cdl/index.html"
+    },
+    {
       "source": "/cdl/treino",
       "destination": "/cdl/index.html"
     },
     {
       "source": "/cdl/prova",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/estudar",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/topicos",
+      "destination": "/cdl/index.html"
+    },
+    {
+      "source": "/cdl/flashcards",
       "destination": "/cdl/index.html"
     },
     {
@@ -25,7 +41,7 @@
       "destination": "/cdl/index.html"
     },
     {
-      "source": "/cdl/cartas",
+      "source": "/cdl/glossario",
       "destination": "/cdl/index.html"
     },
     {
@@ -33,7 +49,7 @@
       "destination": "/cdl/index.html"
     },
     {
-      "source": "/cdl/glossario",
+      "source": "/cdl/cartas",
       "destination": "/cdl/index.html"
     }
   ],

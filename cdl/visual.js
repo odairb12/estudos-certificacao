@@ -1,4 +1,4 @@
-/* Camada visual: ícones das seções, anéis, selos de acerto, confete e pontos que sobem. */
+/* Camada visual: ícones das seções, selos de acerto e marcas das missões. */
 const ICO = {
  1:'<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',
  2:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
@@ -9,8 +9,6 @@ const ICO = {
 };
 const ico = (s, px=18) => `<svg class="ico" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[s]||""}</svg>`;
 const secChip = s => `<span class="sc">${ico(s,15)}Seção ${s} · ${S[s]}</span>`;
-const cadeado = () => `<svg class="cad" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-label="Bloqueada"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-const chama = () => `<svg class="chama" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 0 2 1 3 2 3 0-3 0-6 .5-9z" fill="currentColor"/></svg>`;
 
 /* Selo animado: círculo que se desenha e um ✓, ✗ ou ? dentro. */
 function selo(ok, conf, cls=""){
@@ -21,37 +19,6 @@ function selo(ok, conf, cls=""){
   return `<svg class="selo ${tipo} ${cls}" width="34" height="34" viewBox="0 0 48 48" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="tr1" cx="24" cy="24" r="20"/>${dentro}</svg>`;
 }
 
-/* Mandala: 6 arcos, um por seção. Cheio = dominadas; claro = aprendendo. */
-function mandala(st, px=168){
-  const r=62, C=2*Math.PI*r, seg=C/6, gap=7, L=seg-gap;
-  let arcs="", dom=0;
-  for(let s=1;s<=6;s++){
-    const qs=Q.map((_,i)=>i).filter(i=>Q[i].s===s), n=qs.length;
-    const d=qs.filter(i=>st.card[i]&&st.card[i].box>=3).length, a=qs.filter(i=>st.card[i]&&st.card[i].box<3).length;
-    dom+=d; const off=-(s-1)*seg - gap/2;
-    const arc=(len,cls)=>len<1?"":`<circle class="${cls}" cx="80" cy="80" r="${r}" stroke-dasharray="${Math.max(0,len)} ${C}" stroke-dashoffset="${off}" style="stroke:var(--c${s})"/>`;
-    arcs+=arc(L,"mt")+arc(L*(d+a)/n,"ma")+arc(L*d/n,"md");
-  }
-  return `<svg class="mandala" width="${px}" height="${px}" viewBox="0 0 160 160" fill="none" stroke-width="13" stroke-linecap="round" role="img" aria-label="${dom} de ${Q.length} questões dominadas"><g transform="rotate(-90 80 80)">${arcs}</g>
-    <text x="80" y="78" text-anchor="middle" class="mn">${dom}</text><text x="80" y="98" text-anchor="middle" class="ml">de ${Q.length} dominadas</text></svg>`;
-}
-function heroMandala(st){
-  const leg=[1,2,3,4,5,6].map(s=>{ const qs=Q.map((_,i)=>i).filter(i=>Q[i].s===s), d=qs.filter(i=>st.card[i]&&st.card[i].box>=3).length;
-    return `<li class="s${s}"><span class="lb">${ico(s,16)}</span><span class="ln">${S[s]}</span><span class="lv">${d}/${qs.length}</span></li>`; }).join("");
-  return `<div class="hero">${mandala(st)}<ul class="legenda">${leg}</ul></div>`;
-}
-
-/* Escada da carreira. */
-function escada(k){
-  const n=CARGOS.length, w=300, h=86, sw=w/n;
-  let g="";
-  CARGOS.forEach((c,j)=>{ const hh=16+j*13, x=j*sw+3, y=h-hh, on=j<=k;
-    g+=`<rect x="${x}" y="${y}" width="${sw-6}" height="${hh}" rx="6" class="${on?"eon":"eoff"}" style="${on?`fill:var(--c${j+1})`:""}"><title>${c.n}</title></rect>`; });
-  const cx=k*sw+sw/2, cy=h-(16+k*13)-12;
-  g+=`<circle cx="${cx}" cy="${cy}" r="12" class="eav-p"/><circle cx="${cx}" cy="${cy}" r="8" class="eav"/>`;
-  return `<svg class="escada" viewBox="0 0 ${w} ${h}" role="img" aria-label="Degrau ${k+1} de ${n}">${g}</svg>`;
-}
-
 /* Marca das empresas fictícias das missões. */
 const LOGOS = {
  varejo:['var(--c2)','<path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/>'],
@@ -60,33 +27,6 @@ const LOGOS = {
 };
 const logo = id => { const [c,p]=LOGOS[id]||['var(--acc)','<circle cx="12" cy="12" r="6"/>'];
   return `<span class="logo" style="--lc:${c}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg></span>`; };
-
-/* Relógio do relâmpago. */
-const RLC = 2*Math.PI*26;
-const relogioRl = ms => { const s=Math.max(0,Math.ceil(ms/1000)), f=Math.max(0,Math.min(1,ms/60000));
-  return `<span class="rlr ${s<=10?"urg":""}" id="rlR"><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="rt"/><circle cx="32" cy="32" r="26" class="rf" id="rlG" stroke-dasharray="${RLC}" stroke-dashoffset="${RLC*(1-f)}" transform="rotate(-90 32 32)"/></svg><b id="rlT">${s}</b></span>`; };
-function atualizaRl(ms){ const g=document.getElementById("rlG"), w=document.getElementById("rlR"); if(!g) return;
-  const f=Math.max(0,Math.min(1,ms/60000)); g.setAttribute("stroke-dashoffset", RLC*(1-f)); if(w) w.classList.toggle("urg", ms<=10000); }
-
-/* Confete e pontos que sobem, a partir do último toque. */
-let PX=innerWidth/2, PY=innerHeight/2;
-document.addEventListener("pointerdown", e=>{ PX=e.clientX; PY=e.clientY; }, true);
-const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function festa(n=22){
-  if(calmo()) return;
-  const box=document.createElement("div"); box.className="festa"; box.style.left=PX+"px"; box.style.top=PY+"px";
-  for(let k=0;k<n;k++){ const p=document.createElement("i"), ang=Math.random()*Math.PI*2, d=50+Math.random()*90;
-    p.style.setProperty("--dx", Math.cos(ang)*d+"px"); p.style.setProperty("--dy", (Math.sin(ang)*d-40)+"px");
-    p.style.setProperty("--r", (Math.random()*540-270)+"deg"); p.style.background=`var(--c${1+k%6})`;
-    if(k%3===0) p.style.borderRadius="50%"; p.style.animationDelay=(Math.random()*60)+"ms"; box.appendChild(p); }
-  document.body.appendChild(box); setTimeout(()=>box.remove(), 1100);
-}
-function flutua(pts){
-  if(!Number.isFinite(pts) || calmo()) return;
-  const e=document.createElement("span"); e.className="flutua "+(pts>0?"up":pts<0?"dn":"");
-  e.textContent=(pts>0?"+":"")+pts; e.style.left=PX+"px"; e.style.top=PY+"px";
-  document.body.appendChild(e); setTimeout(()=>e.remove(), 1000);
-}
 
 /* App instalável: liga a página ao manifesto e guarda o site no aparelho. */
 /* Manifesto, theme-color e ícones ficam estáticos no <head> (sem duplicar).
@@ -99,58 +39,10 @@ function flutua(pts){
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") registrar(); });
 })();
 
-/* Ajustes da revisão: cor do "acertou no chute" e aba ativa sempre visível na barra. */
+/* Ajuste da revisão: cor do "acertou no chute". */
 (()=>{ const st=document.createElement("style");
-  st.textContent=".ver:has(.selo.meio){color:var(--warn)}nav{scroll-behavior:smooth;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}";
-  document.head.appendChild(st);
-  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("nav button"); if(b) setTimeout(()=>b.scrollIntoView({inline:"center",block:"nearest"}),0); }); })();
-
-/* Advogado do diabo das questões 63 a 105 (complemento do glossário oficial) */
-DA.push(
-[1,"Se a aplicação já existisse e a empresa quisesse só movê-la para a nuvem, sem mudanças."],
-[1,"Se a pergunta fosse como cumprir uma lei que exige que os dados fiquem no país."],
-[1,"Se a pergunta fosse onde guardar dados brutos de vários formatos a baixo custo."],
-[1,"Se a empresa precisasse de transações globais consistentes e aceitasse mudar bastante a aplicação."],
-[1,"Se a empresa quisesse só mover o banco como está, sem trocar de tecnologia."],
-[1,"Se cada sistema guardasse os próprios dados isolado, sem integração com os outros."],
-[2,"Se os relatórios fossem consultados cerca de uma vez por trimestre."],
-[1,"Se a necessidade fosse gravar e ler bilhões de linhas por chave, com baixíssima latência."],
-[1,"Se a empresa quisesse regras fixas e previsíveis escritas por especialistas, sem aprendizado."],
-[1,"Se os clientes enviassem fotos dos produtos e a loja quisesse identificar o que aparece nelas."],
-[1,"Se a central quisesse que o sistema lesse respostas em voz alta para o cliente."],
-[1,"Se a pergunta fosse sobre o sistema open source do Google para orquestrar contêineres."],
-[1,"Se a analista tivesse dados rotulados da empresa e quisesse treinar um modelo próprio sem código."],
-[1,"Se a empresa quisesse analisar com SQL dados guardados na AWS ou no Azure, sem movê-los."],
-[1,"Se a pergunta fosse como os criminosos conseguiram a senha de um funcionário."],
-[1,"Se os arquivos tivessem sido criptografados e houvesse pedido de resgate."],
-[1,"Se o serviço tivesse caído por excesso de tráfego vindo de muitas origens externas."],
-[1,"Se o ataque tentasse derrubar o site com tráfego, sem entrar na rede."],
-[1,"Se a exigência fosse manter os sistemas acessíveis sempre que os médicos precisarem."],
-[3,"Se o auditor pedisse o registro de quem acessou os recursos da própria empresa."],
-null,
-[1,"Se a pergunta fosse quem responde por cada parte da segurança: o provedor ou o cliente."],
-[2,"Se a empresa só tivesse reduzido o acesso de cada pessoa ao mínimo necessário."],
-[1,"Se a pergunta fosse o estado geral de segurança da empresa, avaliado antes de qualquer ataque."],
-[1,"Se a empresa quisesse filtrar prompts e respostas em tempo real contra prompt injection."],
-[1,"Se o cliente quisesse saber quantos pedidos de dados o Google recebe de governos."],
-null,
-[1,"Se a pergunta fosse onde baixar certificados e relatórios de auditoria do Google Cloud."],
-[1,"Se o órgão exigisse apenas que os dados ficassem guardados no país."],
-[2,"Se a pergunta fosse como medir a confiabilidade de um serviço e combinar metas com o cliente."],
-[1,"Se a empresa assinasse um compromisso de uso de 1 ou 3 anos em troca de desconto."],
-[1,"Se o time quisesse descobrir em qual serviço uma requisição lenta perde tempo."],
-[1,"Se a definição fosse aumentar e diminuir recursos automaticamente conforme a demanda."],
-[1,"Se o objetivo fosse restaurar dados perdidos depois do problema."],
-[1,"Se a duplicação fosse de dados copiados em outro local, e não de equipamentos."],
-[1,"Se fossem cópias tiradas em momentos fixos, para restaurar depois de uma perda."],
-[1,"Se o problema fosse a queda de uma zona inteira, e não um dado apagado por engano."],
-[1,"Se o problema fosse um pico de acessos, e não a perda do data center."],
-[1,"Se a definição fosse o custo total de uma solução ao longo de toda a vida."],
-null,
-[1,"Se fosse só uma dúvida sobre como usar um recurso, sem impacto no negócio."],
-[1,"Se a pergunta fosse qual nível vem incluído sem custo extra."],
-[1,"Se a empresa quisesse ver quanto gastou por projeto e por serviço."]
-);
+  st.textContent=".ver:has(.selo.meio){color:var(--warn)}";
+  document.head.appendChild(st); })();
 
 /* Layout compacto: menos rolagem, elementos menores, tudo da questão visível de uma vez. */
 (()=>{ const st=document.createElement("style"); st.id="compacto";
