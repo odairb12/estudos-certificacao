@@ -787,16 +787,34 @@ function fcResponder(nota){
   st.fc[id]=c; fcs.tot++; if(nova){ fcDiaNovo(); st.fcDay.n++; }
   tocaSequencia(); fcs.pos++; fcs.virado=false; salvar(); render();
 }
+/* Vira sem redesenhar a tela, para a animação de virada rodar no próprio cartão. */
+function fcVirar(){
+  const carta=$("fcCarta"); if(!carta||!fcs) return;
+  fcs.virado=!fcs.virado;
+  carta.classList.toggle("virado",fcs.virado);
+  carta.setAttribute("aria-pressed",fcs.virado);
+  carta.setAttribute("aria-label",fcs.virado?"Verso. Toque para ver a frente":"Frente. Toque para virar");
+  carta.querySelector(".fc-frente").setAttribute("aria-hidden",fcs.virado);
+  carta.querySelector(".fc-verso").setAttribute("aria-hidden",!fcs.virado);
+  const r=document.querySelector("#vf .fc-resp"); if(r) r.hidden=!fcs.virado;
+}
 function flashcards(){
   const el=$("vf");
   if(fcs && fcs.pos<fcs.fila.length){
     const c=FC.find(x=>x.id===fcs.fila[fcs.pos]);
-    el.innerHTML=`<div class="card"><div class="qtopo"><span class="note">${fcs.pos+1} de ${fcs.fila.length} · ${esc(c.g)}</span><button class="btn g sm fechar" id="fcFim" aria-label="Encerrar flashcards">✕</button></div>
+    const ctx=c.c||c.g.replace(/\s*\((versão atual|aparecem em materiais de estudo)\)/,"");
+    const dica=c.s===7?"Qual produto?":"O que é?";
+    el.innerHTML=`<div class="card"><div class="qtopo"><span class="note">${fcs.pos+1} de ${fcs.fila.length}</span><button class="btn g sm fechar" id="fcFim" aria-label="Encerrar flashcards">✕</button></div>
       <div class="bar"><i style="width:${Math.round(fcs.pos/fcs.fila.length*100)}%"></i></div>
-      <div class="fc s${c.s===7?4:c.s}" aria-live="polite"><p class="fc-f">${esc(c.f)}</p>${fcs.virado?`<p class="fc-v">${esc(c.v)}</p>`:""}</div>
-      ${fcs.virado?`<p class="pq">Você lembrava?</p><div class="cf"><button class="btn" data-n="0">Errei</button><button class="btn" data-n="1">Difícil</button><button class="btn" data-n="2">Sabia</button></div>`
-        :`<div class="row"><span class="note">Pense na resposta antes de virar.</span><button class="btn" id="fcVira">Mostrar resposta</button></div>`}</div>`;
-    const v=$("fcVira"); if(v) v.onclick=()=>{ fcs.virado=true; render(); const b=document.querySelector('#vf [data-n="2"]'); if(b) b.focus(); };
+      <div class="fc s${c.s===7?4:c.s}${fcs.virado?" virado":""}" id="fcCarta" role="button" tabindex="0" aria-pressed="${fcs.virado}" aria-label="${fcs.virado?"Verso. Toque para ver a frente":"Frente. Toque para virar"}">
+        <div class="fc-in">
+          <div class="fc-lado fc-frente" aria-hidden="${fcs.virado}"><span class="fc-ctx">${esc(ctx)}</span><p class="fc-f">${esc(c.f)}</p><span class="fc-dica">${dica} Toque para virar</span></div>
+          <div class="fc-lado fc-verso" aria-hidden="${!fcs.virado}"><span class="fc-ctx">${esc(c.f)}</span><p class="fc-v">${esc(c.v)}</p></div>
+        </div>
+      </div>
+      <div class="fc-resp" ${fcs.virado?"":"hidden"}><p class="pq">Você lembrava?</p><div class="cf"><button class="btn" data-n="0">Errei</button><button class="btn" data-n="1">Difícil</button><button class="btn" data-n="2">Sabia</button></div></div></div>`;
+    const carta=$("fcCarta");
+    carta.onclick=fcVirar;
     el.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>fcResponder(+b.dataset.n));
     $("fcFim").onclick=()=>{ fcs.pos=fcs.fila.length; render(); };
     return;
@@ -954,7 +972,7 @@ $("buscaLimpar").onclick=()=>{ $("busca").value=""; glossario(); $("busca").focu
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){ const pf=$("painelQ"); if(pf&&!pf.classList.contains("hide")){ pf.classList.add("hide"); const a=$("abrePainel"); if(a) a.focus(); return; } }
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if(tab==="f" && fcs && fcs.pos<fcs.fila.length){ if(!fcs.virado&&(e.key===" "||e.key==="Enter")&&document.activeElement.tagName!=="BUTTON"){ e.preventDefault(); fcs.virado=true; render(); } else if(fcs.virado&&["1","2","3"].includes(e.key)) fcResponder(+e.key-1); return; }
+  if(tab==="f" && fcs && fcs.pos<fcs.fila.length){ if((e.key===" "||e.key==="Enter")&&document.activeElement.tagName!=="BUTTON"){ e.preventDefault(); fcVirar(); } else if(fcs.virado&&["1","2","3"].includes(e.key)) fcResponder(+e.key-1); return; }
   if(tab==="q"){ if(e.key==="ArrowLeft") ir(st.idx-1); if(e.key==="ArrowRight") ir(st.idx+1); }
   if(tab==="x" && st.pv && !st.pv.fim){ const pv=st.pv; if(e.key==="ArrowLeft"&&pv.pos>0){ pv.pos--; salvar(); render(); } if(e.key==="ArrowRight"&&pv.pos<pv.ids.length-1){ pv.pos++; salvar(); render(); } }
 });
