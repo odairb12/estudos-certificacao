@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulado de estudo CDL</title>
-<meta name="claude:search" content="Treino de estudo para a certificação Google Cloud Digital Leader, organizado pelas seis seções do guia de prova de agosto de 2026. A pessoa faz um treino diário com revisão espaçada, aposta pontos na própria confiança, simula a prova com cronômetro, joga um relâmpago de 60 segundos, desafia amigos, coleciona cartas de serviços, sobe de cargo em missões e consulta um glossário. O progresso fica salvo no navegador. Layout minimalista com traços finos e tipografia de leitura, também em modo escuro.">
+<meta name="claude:search" content="Treino de estudo para a certificação Google Cloud Digital Leader, organizado pelas seis seções do guia de prova de agosto de 2026. A pessoa faz um treino diário com revisão espaçada e confiança em três níveis, revisa flashcards do glossário, treina pares de serviços parecidos, resolve missões de negócio, simula a prova com cronômetro e consulta o glossário. O progresso fica salvo no navegador. Visual escuro, com barra inferior de quatro áreas.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#010604">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -365,39 +365,50 @@ details.como{margin-top:12px}details.como summary{cursor:pointer;color:var(--mut
 .dp{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .dp:last-child{border-bottom:0}
 .dp .ln{flex:1}.dp .ln b{font-size:14.5px;font-weight:600}
+/* ---------- Enxuto: cabeçalho da questão, listas, flashcards ---------- */
+.qtopo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 4px}
+.qtopo .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.fechar{width:38px;padding:0;flex:none;font-size:15px}
+.voltar-est{background:none;border:0;color:var(--mut);font:inherit;font-size:13.5px;padding:10px 0 0;min-height:44px;cursor:pointer}
+.voltar-est:hover{color:var(--ink)}
+.lista{display:flex;flex-direction:column;margin-top:8px}
+.lin{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:14px 2px;min-height:56px;cursor:pointer}
+.lin>span:first-child{display:flex;flex-direction:column;gap:2px}
+.lin small{color:var(--mut);font-size:13px}
+.lin .seta{color:var(--mut);font-size:20px;flex:none}
+.lin:hover b{text-decoration:underline;text-underline-offset:4px}
+#vi>.lin{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 6px}
+details.outras{margin:6px 0 4px;border-top:1px solid var(--line);padding-top:6px}
+details.outras summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;display:flex;align-items:center}
+.outra-t{margin:10px 0 4px;font-size:14.5px}.outra-t b{color:var(--mut);margin-right:6px}
+.fc{border:1px solid var(--line);border-radius:16px;padding:28px 20px;margin:6px 0 14px;min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+.fc-f{font:600 22px/1.3 var(--sans);margin:0}
+.fc-v{font-size:16px;line-height:1.55;color:var(--ink);margin:0;border-top:1px solid var(--line);padding-top:14px}
+.cf .btn[data-n]{min-height:48px}
 </style>
-<link rel="stylesheet" href="/modos.css?v=7">
-<script src="/modos.js?v=3"></script>
+<link rel="stylesheet" href="/modos.css?v=8">
+<script src="/modos.js?v=4"></script>
 </head>
 <body>
 
 <header><div class="wrap">
-  <svg class="orbita" viewBox="0 0 120 120" aria-hidden="true"><path d="M40 74a15 15 0 0 1 1.5-29.9A21 21 0 0 1 81 47a13.5 13.5 0 0 1 0 27z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="2 4" opacity=".6"/><g class="giro"><circle cx="60" cy="10" r="5" fill="var(--c1)"/><circle cx="103.3" cy="35" r="5" fill="var(--c2)"/><circle cx="103.3" cy="85" r="5" fill="var(--c3)"/><circle cx="60" cy="110" r="5" fill="var(--c4)"/><circle cx="16.7" cy="85" r="5" fill="var(--c5)"/><circle cx="16.7" cy="35" r="5" fill="var(--c6)"/></g></svg>
   <a href="/" class="voltar">← Todas as certificações</a>
   <h1>Cloud Digital Leader</h1>
 </div></header>
-<div class="navw" id="navw"><button class="navseta esq" id="navEsq" aria-label="Ver abas anteriores">‹</button><button class="navseta dir" id="navDir" aria-label="Ver mais abas">›</button><div class="wrap">
-<nav id="abas" role="tablist" aria-label="Seções desta área">
-  <button id="bt" role="tab" aria-selected="true" aria-controls="vt" tabindex="0">Treino</button>
-  <button id="bq" role="tab" aria-selected="false" aria-controls="vq" tabindex="-1">Questões</button>
-  <button id="bm" role="tab" aria-selected="false" aria-controls="vm" tabindex="-1">Missões</button>
-  <button id="bd" role="tab" aria-selected="false" aria-controls="vd" tabindex="-1">Duelos</button>
-  <button id="bp" role="tab" aria-selected="false" aria-controls="vp" tabindex="-1" hidden>Progresso</button>
-  <button id="bc" role="tab" aria-selected="false" aria-controls="vc" tabindex="-1" hidden>Cartas</button>
-  <button id="bg" role="tab" aria-selected="false" aria-controls="vg" tabindex="-1" hidden>Glossário</button>
-</nav>
-</div></div>
-
 <main class="wrap">
-  <section id="vi" class="view hide" role="tabpanel" aria-label="Hoje" tabindex="0"></section>
-  <section id="vt" class="view" role="tabpanel" aria-labelledby="bt" tabindex="0"></section>
-  <section id="vx" class="view hide" role="tabpanel" aria-label="Prova" tabindex="0"></section>
-  <section id="vq" class="view hide" role="tabpanel" aria-labelledby="bq" tabindex="0"></section>
-  <section id="vm" class="view hide" role="tabpanel" aria-labelledby="bm" tabindex="0"></section>
-  <section id="vd" class="view hide" role="tabpanel" aria-labelledby="bd" tabindex="0"></section>
-  <section id="vc" class="view hide" role="tabpanel" aria-labelledby="bc" tabindex="0"></section>
-  <section id="vp" class="view hide" role="tabpanel" aria-labelledby="bp" tabindex="0"></section>
-  <section id="vg" class="view hide" role="tabpanel" aria-labelledby="bg" tabindex="0">
+  <button class="voltar-est" id="voltaEst" type="button" hidden>← Estudar</button>
+  <section id="vi" class="view hide" aria-label="Hoje" tabindex="-1"></section>
+  <section id="vt" class="view hide" aria-label="Treino" tabindex="-1"></section>
+  <section id="vx" class="view hide" aria-label="Prova" tabindex="-1"></section>
+  <section id="vs" class="view hide" aria-label="Estudar" tabindex="-1"></section>
+  <section id="vo" class="view hide" aria-label="Por tópico" tabindex="-1"></section>
+  <section id="vf" class="view hide" aria-label="Flashcards" tabindex="-1"></section>
+  <section id="vq" class="view hide" aria-label="Todas as questões" tabindex="-1"></section>
+  <section id="vm" class="view hide" aria-label="Missões" tabindex="-1"></section>
+  <section id="vd" class="view hide" aria-label="Pares parecidos" tabindex="-1"></section>
+  <section id="vp" class="view hide" aria-label="Eu" tabindex="-1"></section>
+  <section id="vg" class="view hide" aria-label="Glossário" tabindex="-1">
+    <div class="card" style="padding-bottom:0"><h2>Glossário</h2></div>
     <div class="card">
       <div class="busca-linha"><input id="busca" type="search" placeholder="Buscar: AlloyDB, Model Armor, SLO, Autoclass…" aria-label="Buscar no glossário"><button class="btn g sm" id="buscaLimpar" hidden>Limpar busca</button></div>
       <div id="gf" class="meta"></div>
@@ -407,19 +418,19 @@ details.como{margin-top:12px}details.como summary{cursor:pointer;color:var(--mut
 </main>
 
 
-<div id="modoEu" class="wrap modo-eu" hidden><div class="card"><h3>Modo visual</h3><div data-seletor-modo></div><p class="note">Guia oficial de agosto de 2026 · seis seções · questões escritas para estudo.</p></div></div>
+<div id="modoEu" class="wrap modo-eu" hidden><div class="card"><h3>Aparência</h3><div data-seletor-modo></div><p class="note">Guia oficial de agosto de 2026 · seis seções · questões escritas para estudo.</p></div></div>
 <nav id="grupos" aria-label="Navegação principal">
   <button id="gi" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Hoje</button>
   <button id="gt" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Estudar</button>
   <button id="gx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Prova</button>
   <button id="ge" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Eu</button>
 </nav>
-<div id="toast" role="status" aria-live="polite"></div>
 <div id="anuncio" class="sr-only" role="status" aria-live="polite"></div>
 <script src="/cdl/dados.js?v=5"></script>
-<script src="/cdl/extra.js?v=7"></script>
-<script src="/cdl/visual.js?v=9"></script>
+<script src="/cdl/extra.js?v=8"></script>
+<script src="/cdl/visual.js?v=10"></script>
 <script src="/cdl/termos.js?v=1"></script>
-<script src="/cdl/app.js?v=15"></script>
+<script src="/cdl/flashcards.js?v=1"></script>
+<script src="/cdl/app.js?v=16"></script>
 </body>
 </html>

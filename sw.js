@@ -3,12 +3,12 @@
    - Arquivos versionados (?v=): cópia guardada primeiro; a versão na URL e o
      precache a cada nova versão deste arquivo garantem a atualização.
    - Demais arquivos do próprio site: cópia guardada e atualização em segundo plano. */
-const VERSAO = "estudos-v19";
+const VERSAO = "estudos-v20";
 const ARQUIVOS = [
-  "/", "/manifest.webmanifest", "/modos.css?v=7", "/modos.js?v=3", "/home.js?v=2",
+  "/", "/manifest.webmanifest", "/modos.css?v=8", "/modos.js?v=4", "/home.js?v=3",
   "/icons/icon.svg", "/icons/maskable.svg",
   "/cdl/",
-  "/cdl/dados.js?v=5", "/cdl/extra.js?v=7", "/cdl/visual.js?v=9", "/cdl/termos.js?v=1", "/cdl/app.js?v=15"
+  "/cdl/dados.js?v=5", "/cdl/extra.js?v=8", "/cdl/visual.js?v=10", "/cdl/termos.js?v=1", "/cdl/flashcards.js?v=1", "/cdl/app.js?v=16"
 ];
 
 self.addEventListener("install", e => {

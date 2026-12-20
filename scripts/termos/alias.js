@@ -81,3 +81,5 @@ module.exports.MELHOR={
 "Implementation speed":"Critério para escolher a solução de IA: quão rápido ela entra em uso.",
 "Technical expertise":"Critério para escolher a solução de IA: quanto conhecimento técnico a equipe precisa ter."
 };
+/* Definições que vinham das cartas colecionáveis (removidas). */
+Object.assign(module.exports.EXTRA,{"Apigee":"Gerencia, protege e monetiza APIs.","Nuvem híbrida":"Une o data center próprio e a nuvem pública."});
