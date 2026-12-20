@@ -2,7 +2,17 @@
 const KEY = "cdl_estudo_v3", OLD = "cdl_estudo_v2";
 const MIN = 6e4, DIA = 864e5;
 const INT = [10*MIN, DIA, 3*DIA, 7*DIA, 16*DIA, 35*DIA];
-const NOVOS = 10, SESS = 20;
+/* Meta, não teto: o ritmo define a meta recomendada do dia. Batida a meta,
+   continuar aprendendo é uma escolha explícita, nunca uma parede. */
+const SESS = 20;
+const RITMOS = {leve:{rot:"Leve",q:5,fc:10}, normal:{rot:"Normal",q:10,fc:20},
+  intensivo:{rot:"Intensivo",q:25,fc:50}, livre:{rot:"Livre",q:0,fc:0}};
+const ritmo = () => RITMOS[st.cfg.ritmo] || RITMOS.normal;
+const metaQ = () => ritmo().q, metaFC = () => ritmo().fc;
+/* Bloco de conteúdo novo: o que falta da meta; meta cumprida, outro bloco igual.
+   No ritmo livre, blocos fixos de sessão. */
+const blocoQ = () => { const m=metaQ(); if(!m) return SESS; const falta=m-st.day.n; return falta>0?falta:m; };
+const blocoFC = () => { const m=metaFC(); if(!m) return FC_SESS; const falta=m-st.fcDay.n; return falta>0?falta:m; };
 const CONF = ["Tenho certeza","Acho que sim","Chutei"];
 const APOSTA = [[3,-3],[2,-1],[1,0]];
 const PROVAS = {c:{nome:"Completa",n:{1:9,2:9,3:9,4:9,5:9,6:5},min:90}, r:{nome:"Rápida",n:{1:5,2:5,3:5,4:5,5:5,6:3},min:50}};
@@ -12,7 +22,7 @@ const hoje = () => { const d=new Date(); return d.getFullYear()+"-"+(d.getMonth(
 const ontem = () => { const d=new Date(Date.now()-DIA); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
 function tocaSequencia(){ const h=hoje(); if(st.sq.last===h) return; st.sq.n = st.sq.last===ontem() ? st.sq.n+1 : 1; st.sq.best=Math.max(st.sq.best,st.sq.n); st.sq.last=h; }
 const novo = () => ({v:3, idx:0, ans:{}, ord:{}, card:{}, day:{d:"",n:0}, tr:null, du:{}, dq:null, pv:null, ph:[], mi:{}, mc:null,
-  cfg:{mv:true}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, xp:0, sq:{n:0,best:0,last:""}, fc:{}, fcDay:{d:"",n:0}});
+  cfg:{mv:true, ritmo:"normal", prova:""}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, xp:0, sq:{n:0,best:0,last:""}, fc:{}, fcDay:{d:"",n:0}});
 let st = novo(), tmp = [], zeraArm = false, entArm = false, msg = "", tab = "i", vista = {}, filtro = 0, verTodas = false, relogio = null;
 let buscaPares = "", buscaTemas = "", impArm = false, impPendente = null, provaFmt = "c", fcs = null, fcSec = 0;
 
@@ -39,7 +49,7 @@ function sanitizarResposta(i, a){
   if(!sel.length || sel.length>Q[i].k) return null;
   const conf=[0,1,2].includes(a.conf)?a.conf:null;
   const ok=sel.length===Q[i].k && acertou(i,sel);
-  const r={sel, ok, conf, pts:conf===null?0:APOSTA[conf][ok?0:1]};
+  const r={sel, ok, conf, pts:conf===null?0:APOSTA[conf][ok?0:1], pratica:!!a.pratica};
   if(objetoPuro(a.mv) && Number.isInteger(a.mv.alvo) && a.mv.alvo>=0 && a.mv.alvo<Q[i].o.length && Array.isArray(a.mv.opts) && a.mv.opts.every(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))
     r.mv={alvo:a.mv.alvo, opts:a.mv.opts.slice(0,4), pick:(a.mv.pick===null||a.mv.pick===-1||a.mv.opts.includes(a.mv.pick))?a.mv.pick:null};
   return r;
@@ -61,7 +71,7 @@ function limpar(s){
     const pos=Math.max(0,Math.min(s.tr.fila.length,s.tr.pos|0));
     let cur=null; const qi=s.tr.fila[pos];
     if(pos<s.tr.fila.length){ const r=sanitizarResposta(qi,s.tr.cur); if(r && r.sel.length===Q[qi].k && r.conf!==null) cur=r; }
-    n.tr={fila:s.tr.fila, pos, cur, ok:naoNeg(s.tr.ok), ch:naoNeg(s.tr.ch), tot:naoNeg(s.tr.tot), pts:s.tr.pts|0};
+    n.tr={fila:s.tr.fila, pos, cur, ok:naoNeg(s.tr.ok), ch:naoNeg(s.tr.ch), tot:naoNeg(s.tr.tot), pts:s.tr.pts|0, xp:naoNeg(s.tr.xp), modo:["revisao","novas","fracas","topico"].includes(s.tr.modo)?s.tr.modo:"revisao"};
     if(cur) n.ans[qi]=cur;
   }
   for(const k in (s.du||{})){ const d=s.du[k]; if(D.some(x=>x.id===k) && objetoPuro(d)) n.du[k]={t:naoNeg(d.t), c:Math.min(naoNeg(d.c),naoNeg(d.t))}; }
@@ -90,6 +100,8 @@ function limpar(s){
     } }
   if(typeof s.mc==="string" && n.mi[s.mc]) n.mc=s.mc;
   if(s.cfg && typeof s.cfg.mv==="boolean") n.cfg.mv=s.cfg.mv;
+  if(s.cfg && RITMOS[s.cfg.ritmo]) n.cfg.ritmo=s.cfg.ritmo;
+  if(s.cfg && typeof s.cfg.prova==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s.cfg.prova)) n.cfg.prova=s.cfg.prova;
   if(objetoPuro(s.mo)) n.mo={t:naoNeg(s.mo.t), c:Math.min(naoNeg(s.mo.c),naoNeg(s.mo.t))};
   if(num(s.pts)) n.pts=s.pts|0;
   if(objetoPuro(s.cal)) for(const k of [0,1,2]) if(objetoPuro(s.cal[k])) n.cal[k]={t:naoNeg(s.cal[k].t), c:Math.min(naoNeg(s.cal[k].c),naoNeg(s.cal[k].t))};
@@ -124,20 +136,34 @@ function carregar(){
 
 /* ---------- Registro de respostas e apostas ---------- */
 function diaNovo(){ if(st.day.d!==hoje()) st.day={d:hoje(), n:0}; }
+/* Só a primeira vez e a revisão vencida movem o espaçamento. Prática
+   (antecipar, refazer, treinar por tópico) vale XP reduzido e não empurra o
+   vencimento; erro ou chute na prática antecipa a revisão. */
 function cartao(i, ok, conf){
-  const now=Date.now(), c=st.card[i]||{box:0,due:0,n:0,ch:0,er:0};
+  const now=Date.now(), existente=st.card[i];
+  const pratica=!!existente && existente.due>now;
+  const c=existente||{box:0,due:0,n:0,ch:0,er:0};
   c.n++;
-  if(!ok){ c.box=0; c.er++; c.due=now+INT[0]; }
+  if(pratica){
+    if(!ok){ c.er++; c.due=Math.min(c.due, now+INT[0]); }
+    else if(conf===2){ c.ch++; c.due=Math.min(c.due, now+INT[0]); }
+  }
+  else if(!ok){ c.box=0; c.er++; c.due=now+INT[0]; }
   else if(conf===2){ c.ch++; c.box=Math.min(c.box,1); c.due=now+INT[0]; }
   else { c.box=Math.min(5, c.box+(conf===0?2:1)); c.due=now+INT[c.box]; }
   st.card[i]=c;
+  return pratica;
 }
 function registrar(i, sel, conf){
   const ok = acertou(i,sel);
   const pts = APOSTA[conf][ok?0:1];
-  const a = {sel:[...sel], ok, conf, pts};
+  const nova = !st.card[i];
+  const pratica = !!st.card[i] && st.card[i].due>Date.now();
+  const xpGanho = ok ? (pratica?5:10) : 0;
+  const a = {sel:[...sel], ok, conf, pts, pratica};
   st.pts += pts; st.cal[conf].t++; if(ok) st.cal[conf].c++;
-  if(ok) st.xp += 10; tocaSequencia();
+  st.xp += xpGanho; tocaSequencia();
+  if(nova){ diaNovo(); st.day.n++; }
   if(st.cfg.mv && (!ok || conf===2)){
     const erradas=[...Q[i].o.keys()].filter(o=>!certo(i,o));
     const alvo = sel.find(o=>!certo(i,o)) ?? erradas[Math.floor(Math.random()*erradas.length)];
@@ -145,7 +171,7 @@ function registrar(i, sel, conf){
     a.mv = {alvo, opts:shuffle([alvo,...outras]), pick:null};
   }
   st.ans[i]=a; cartao(i, ok, conf);
-  anunciar(ok?"Resposta certa. Mais 10 XP.":"Resposta errada.");
+  anunciar(ok?`Resposta certa. Mais ${xpGanho} XP.`:"Resposta errada.");
   return a;
 }
 
@@ -167,7 +193,10 @@ function questaoHTML0(i, a, sel){
     else h+=`<p class="note">${ms?`Marque duas alternativas (${sel.length}/2) e depois diga sua confiança.`:"Escolha uma alternativa e depois diga sua confiança."}</p>`;
     return h;
   }
-  const t = a.ok ? (a.conf===2?"Acertou no chute: a questão volta logo.":a.conf===0?"Acertou com segurança.":"Acertou. Volta em alguns dias.")
+  const t = a.pratica ? (a.ok&&a.conf!==2 ? "Acertou na prática: a revisão continua na data marcada."
+                        : a.ok ? "Acertou no chute na prática: a revisão foi antecipada."
+                        : "Errou na prática: a revisão foi antecipada.")
+                 : a.ok ? (a.conf===2?"Acertou no chute: a questão volta logo.":a.conf===0?"Acertou com segurança.":"Acertou. Volta em alguns dias.")
                  : (a.conf===0?"Errou com certeza: sinal de conceito trocado.":"Errou. A questão volta daqui a pouco.");
   h+=`<div class="ver ${a.ok&&a.conf!==2?"ok":"no"}">${selo(a.ok,a.conf)}<span>${t}</span></div>`;
   if(desafio){
@@ -201,35 +230,46 @@ const aguardandoMotivo = a => a && a.mv && a.mv.pick===null;
 
 /* ---------- Treino do dia ---------- */
 function pendentes(){ const now=Date.now(); return Object.keys(st.card).map(Number).filter(i=>st.card[i].due<=now).sort((a,b)=>st.card[a].due-st.card[b].due); }
-function iniciarTreino(extra, ids){
+/* Filas separadas: revisão vencida nunca disputa vaga com conteúdo novo. */
+function iniciarTreino(modo, ids){
   diaNovo();
   let fila;
-  if(ids) fila=shuffle(ids);
-  else {
-    const dev=pendentes().slice(0,SESS);
-    const vagas=Math.max(0, Math.min(NOVOS-st.day.n, SESS-dev.length));
-    const novas=intercalar(shuffle(Q.map((_,i)=>i).filter(i=>!st.card[i]))).slice(0,vagas);
-    fila=intercalar(dev.concat(novas));
-    if(!fila.length && extra) fila=intercalar(Object.keys(st.card).map(Number).sort((a,b)=>st.card[a].box-st.card[b].box||st.card[a].due-st.card[b].due).slice(0,10));
-  }
-  st.tr={fila, pos:0, cur:null, ok:0, ch:0, tot:0, pts:0};
+  if(ids){ modo="topico"; fila=shuffle(ids); }
+  else if(modo==="novas") fila=intercalar(shuffle(Q.map((_,i)=>i).filter(i=>!st.card[i]))).slice(0,blocoQ());
+  else if(modo==="fracas") fila=intercalar(Object.keys(st.card).map(Number).sort((a,b)=>st.card[a].box-st.card[b].box||st.card[a].due-st.card[b].due).slice(0,10));
+  else { modo="revisao"; fila=intercalar(pendentes().slice(0,SESS)); }
+  st.tr={fila, pos:0, cur:null, ok:0, ch:0, tot:0, pts:0, xp:0, modo};
   tmp=[]; salvar(); render();
 }
 function treino(){
   diaNovo();
   const el=$("vt"), tr=st.tr;
   if(!tr || tr.pos>=tr.fila.length){
-    const dev=pendentes().length, novasDisp=Math.min(NOVOS-st.day.n, Q.filter((_,i)=>!st.card[i]).length);
+    diaNovo();
+    const dev=pendentes().length, naoVistas=Q.filter((_,i)=>!st.card[i]).length;
+    const meta=metaQ(), feitas=st.day.n, metaOk=meta>0&&feitas>=meta;
     const prox=Object.values(st.card).filter(c=>c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
+    const vistas=Q.length-naoVistas;
     let h=`<div class="card">`;
-    h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok+tr.ch} acertos. <b>+${(tr.ok+tr.ch)*10} XP</b> nesta sessão.</p>` : `<h2>Treino de hoje</h2>`;
-    h+=`<p class="note">${dev} ${dev===1?"revisão vencida":"revisões vencidas"} · ${Math.max(0,novasDisp)} ${novasDisp===1?"questão nova":"questões novas"} (até ${NOVOS} por dia)</p>`;
-    h+= (dev||novasDisp>0) ? `<div class="row"><button class="btn" id="iniTr">Começar treino</button></div>`
-       : `<p>Nada pendente agora.${prox?` A próxima revisão vence ${quando(prox.due)}.`:""}</p><div class="row"><button class="btn" id="extTr">Treinar as mais fracas mesmo assim</button></div>`;
-    h+=`<details class="como"><summary>Como funciona</summary><p class="note">Antes de confirmar, você diz sua confiança. Errou ou chutou: a questão volta na mesma sessão. Acertou com certeza: volta em 3 dias, depois 16 e 35. Acertou com «acho que sim»: volta em 1, 3, 7, 16 e 35 dias. Cada acerto vale 10 XP.</p></details>`;
+    h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok+tr.ch} acertos. <b>+${tr.xp||0} XP</b> nesta sessão.</p>` : `<h2>Treino de hoje</h2>`;
+    h+=`<p class="note">${dev} ${dev===1?"revisão vencida":"revisões vencidas"} · ${naoVistas} ${naoVistas===1?"questão não vista":"questões não vistas"}${meta?` · meta de ${meta} novas hoje (${Math.min(feitas,meta)} de ${meta})`:" · ritmo livre, sem meta"}</p>`;
+    if(metaOk && naoVistas) h+=`<p><b>Meta de hoje cumprida.</b> Quer continuar aprendendo?</p>`;
+    else if(!dev && !naoVistas) h+=`<p>Você já viu todas as questões.${prox?` A próxima revisão vence ${quando(prox.due)}.`:""}</p>`;
+    else if(!dev && prox && metaOk) h+=`<p class="note">A próxima revisão vence ${quando(prox.due)}.</p>`;
+    if(feitas>=40) h+=`<p class="note">Você já fez ${feitas} questões novas hoje. Pausa também consolida; continuar é escolha sua.</p>`;
+    const botoes=[];
+    if(dev) botoes.push(`<button class="btn" id="iniRev">Revisar vencidas${dev>SESS?` (primeiras ${SESS})`:""}</button>`);
+    if(naoVistas) botoes.push(`<button class="btn${dev?" g":""}" id="iniNovas">${metaOk?`Continuar aprendendo (+${Math.min(blocoQ(),naoVistas)} novas)`:meta?`Aprender questões novas (faltam ${Math.min(meta-feitas,naoVistas)} da meta)`:"Aprender questões novas"}</button>`);
+    if(vistas) botoes.push(`<button class="btn g" id="iniFracas">Reforçar as mais fracas</button>`);
+    botoes.push(`<button class="btn g" id="iniProva">Simular a prova</button>`);
+    h+=`<div class="row">${botoes.join("")}</div>`;
+    h+=`<details class="como"><summary>Como funciona</summary><p class="note">A meta do dia é uma recomendação, não um teto: batida a meta, você pode continuar aprendendo em blocos. Revisões vencidas têm fila própria e nunca tiram lugar do conteúdo novo. Antes de confirmar, você diz sua confiança. Errou ou chutou: a questão volta na mesma sessão. Acertou com certeza: volta em 3 dias, depois 16 e 35. Acertou com «acho que sim»: volta em 1, 3, 7, 16 e 35 dias. Refazer antes do vencimento é prática: vale 5 XP em vez de 10 e não empurra a revisão; errar na prática antecipa a revisão. O ritmo fica em Eu, nas opções do treino.</p></details>`;
     el.innerHTML=h+(msg?`<p class="note" role="status">${msg}</p>`:"")+`</div>`;
-    const a=$("iniTr"); if(a) a.onclick=()=>iniciarTreino(false);
-    const b=$("extTr"); if(b) b.onclick=()=>iniciarTreino(true);
+    const liga=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
+    liga("iniRev",()=>iniciarTreino("revisao"));
+    liga("iniNovas",()=>iniciarTreino("novas"));
+    liga("iniFracas",()=>iniciarTreino("fracas"));
+    liga("iniProva",()=>{ msg=""; aba("x"); window.scrollTo(0,0); });
     return;
   }
   const i=tr.fila[tr.pos], a=tr.cur;
@@ -239,9 +279,8 @@ function treino(){
     ${a&&!aguardandoMotivo(a)?`<div class="row"><span></span><button class="btn" id="proxTr">Próxima →</button></div>`:""}</div>`;
   ligarQuestao(i, conf=>{
     if(tr.cur) return;
-    const nova=!st.card[i];
-    const r=registrar(i,tmp,conf); tr.cur=r; tr.tot++; tr.pts=(tr.pts||0)+r.pts;
-    if(nova) st.day.n++;
+    const xpAntes=st.xp;
+    const r=registrar(i,tmp,conf); tr.cur=r; tr.tot++; tr.pts=(tr.pts||0)+r.pts; tr.xp=(tr.xp||0)+(st.xp-xpAntes);
     if(r.ok && conf!==2) tr.ok++;
     if(r.ok && conf===2) tr.ch++;
     if(!r.ok || conf===2){ const depois=tr.fila.slice(tr.pos+1).filter(x=>x===i).length; if(depois<2) tr.fila.splice(Math.min(tr.pos+4,tr.fila.length),0,i); }
@@ -522,7 +561,20 @@ function progresso(){
   h+=lista("Acertos no chute",chutes,"Acertou sem saber. Ainda contam como lacuna.");
   const fr=D.filter(d=>st.du[d.id]&&st.du[d.id].t).sort((a,b)=>st.du[a.id].c/st.du[a.id].t-st.du[b.id].c/st.du[b.id].t).slice(0,3);
   if(fr.length) h+=`<div class="card"><h3>Pares que você mais confunde</h3>${fr.map(d=>`<p>${d.a} × ${d.b}: ${Math.round(st.du[d.id].c/st.du[d.id].t*100)}%</p>`).join("")}</div>`;
-  h+=`<div class="card"><h3>Opções do treino</h3><label class="sw"><input type="checkbox" id="mvOn" ${st.cfg.mv?"checked":""}> Perguntar por que a alternativa não serve, quando eu errar ou chutar</label></div>`;
+  const sugestaoProva=(()=>{ if(!st.cfg.prova) return "";
+    const alvo=new Date(st.cfg.prova+"T12:00:00"), dias=Math.ceil((alvo-Date.now())/DIA);
+    if(!(dias>0)) return "A data da prova já passou; ajuste para ver a sugestão de ritmo.";
+    const faltam=Q.filter((_,i)=>!st.card[i]).length;
+    if(!faltam) return `Prova em ${dias} ${dias===1?"dia":"dias"}: você já viu todas as questões. Foque nas revisões e nos simulados.`;
+    const porDia=Math.ceil(faltam/dias);
+    return `Prova em ${dias} ${dias===1?"dia":"dias"}: faltam ${faltam} questões não vistas, ou seja, cerca de ${porDia} novas por dia para ver todas até lá.${metaQ()&&porDia>metaQ()?" Acima da sua meta atual; considere um ritmo maior ou continuar além da meta.":""}`; })();
+  h+=`<div class="card"><h3>Opções do treino</h3>
+    <label class="campo">Ritmo de estudo (meta recomendada, não teto)
+      <select id="ritmoSel">${Object.entries(RITMOS).map(([k,r])=>`<option value="${k}" ${st.cfg.ritmo===k?"selected":""}>${r.rot}${r.q?` · meta de ${r.q} questões e ${r.fc} flashcards por dia`:" · sem meta, blocos livres"}</option>`).join("")}</select></label>
+    <p class="note">Batida a meta, o treino e os flashcards oferecem continuar aprendendo em blocos. Nada trava.</p>
+    <label class="campo">Data da prova (opcional)<input type="date" id="provaData" value="${esc(st.cfg.prova)}"></label>
+    ${sugestaoProva?`<p class="note" role="status">${sugestaoProva}</p>`:""}
+    <label class="sw"><input type="checkbox" id="mvOn" ${st.cfg.mv?"checked":""}> Perguntar por que a alternativa não serve, quando eu errar ou chutar</label></div>`;
   h+=dadosHTML();
   $("vp").innerHTML=h;
   ligarFerramentas();
@@ -558,7 +610,7 @@ function topicos(){
     <div class="busca-linha"><input type="search" id="buscaTemas" placeholder="Buscar tópico: BigQuery, segurança…" aria-label="Buscar tópico" value="${esc(buscaTemas)}"><button class="btn g sm" id="temasLimparTopo" ${buscaTemas?"":"hidden"}>Limpar busca</button></div>
     <div id="secoesProgresso">${secoesHTML()}</div></div>`;
   const ligarTemas=()=>{
-    $("vo").querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tema; iniciarTreino(false, Q.map((_,i)=>i).filter(i=>T[i]===t)); aba("t"); window.scrollTo(0,0); });
+    $("vo").querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tema; iniciarTreino("topico", Q.map((_,i)=>i).filter(i=>T[i]===t)); aba("t"); window.scrollTo(0,0); });
     const lc=$("temasLimpar"); if(lc) lc.onclick=()=>{ buscaTemas=""; render(); };
   };
   ligarTemas();
@@ -582,6 +634,8 @@ function ligarFerramentas(){
   const q=id=>raiz.querySelector("#"+id);
   const on=(id,f)=>{const e=q(id); if(e) e.onclick=f;};
   const mv=q("mvOn"); if(mv) mv.onchange=()=>{ st.cfg.mv=mv.checked; salvar(); };
+  const rs=q("ritmoSel"); if(rs) rs.onchange=()=>{ if(RITMOS[rs.value]){ st.cfg.ritmo=rs.value; salvar(); render(); } };
+  const pd=q("provaData"); if(pd) pd.onchange=()=>{ st.cfg.prova=/^\d{4}-\d{2}-\d{2}$/.test(pd.value)?pd.value:""; salvar(); render(); };
   on("zera",()=>{ if(!zeraArm){ zeraArm=true; render(); return; }
     st=novo(); vista={}; tmp=[]; try{localStorage.removeItem(KEY); localStorage.removeItem(OLD);}catch(e){} zeraArm=false; msg="Progresso apagado."; render(); });
   on("copiar",async()=>{ const t=JSON.stringify(st);
@@ -699,26 +753,35 @@ function glossario(){
 
 /* ---------- Flashcards do glossário ---------- */
 /* Revisão espaçada própria, nos mesmos intervalos das questões: Errei volta na sessão,
-   Difícil sobe uma caixa com cautela, Sabia sobe uma caixa. Até 20 novos por dia. */
-const FC_NOVOS = 20, FC_SESS = 25;
+   Difícil sobe uma caixa com cautela, Sabia sobe uma caixa. Novos têm meta do ritmo,
+   não teto, e fila própria: revisão vencida nunca disputa vaga com termo novo. */
+const FC_SESS = 25;
 const FC_SECOES = {...S, 7:"Qual produto para qual caso"};
 const fcDoFiltro = () => FC.filter(c=>!fcSec||c.s===fcSec);
 const fcVencidos = lista => { const now=Date.now(); return lista.filter(c=>st.fc[c.id]&&st.fc[c.id].due<=now); };
 function fcDiaNovo(){ if(st.fcDay.d!==hoje()) st.fcDay={d:hoje(), n:0}; }
-function fcIniciar(){
+function fcIniciar(modo){
   fcDiaNovo();
-  const lista=fcDoFiltro(), dev=shuffle(fcVencidos(lista)).slice(0,FC_SESS);
-  const vagas=Math.max(0, Math.min(FC_NOVOS-st.fcDay.n, FC_SESS-dev.length));
-  const novos=lista.filter(c=>!st.fc[c.id]).slice(0,vagas);
-  let fila=dev.concat(novos).map(c=>c.id);
-  if(!fila.length) fila=lista.filter(c=>st.fc[c.id]).sort((a,b)=>st.fc[a.id].box-st.fc[b.id].box).slice(0,10).map(c=>c.id);
-  fcs={fila, pos:0, virado:false, ok:0, tot:0};
+  const lista=fcDoFiltro();
+  let fila;
+  if(modo==="novos") fila=lista.filter(c=>!st.fc[c.id]).slice(0,blocoFC()).map(c=>c.id);
+  else if(modo==="fracos") fila=lista.filter(c=>st.fc[c.id]).sort((a,b)=>st.fc[a.id].box-st.fc[b.id].box||st.fc[a.id].due-st.fc[b.id].due).slice(0,10).map(c=>c.id);
+  else { modo="revisao"; fila=shuffle(fcVencidos(lista)).slice(0,FC_SESS).map(c=>c.id); }
+  fcs={fila, pos:0, virado:false, ok:0, tot:0, modo};
   render(); window.scrollTo(0,0);
 }
 function fcResponder(nota){
-  const id=fcs.fila[fcs.pos], now=Date.now(), c=st.fc[id]||{box:0,due:0,n:0}, nova=!st.fc[id];
+  const id=fcs.fila[fcs.pos], now=Date.now(), existente=st.fc[id];
+  const nova=!existente, pratica=!!existente && existente.due>now;
+  const c=existente||{box:0,due:0,n:0};
   c.n++;
-  if(nota===0){ c.box=0; c.due=now+INT[0]; if(fcs.fila.slice(fcs.pos+1).filter(x=>x===id).length<1) fcs.fila.splice(Math.min(fcs.pos+4,fcs.fila.length),0,id); }
+  if(nota===0 && fcs.fila.slice(fcs.pos+1).filter(x=>x===id).length<1) fcs.fila.splice(Math.min(fcs.pos+4,fcs.fila.length),0,id);
+  if(pratica){
+    /* Prática não sobe caixa nem empurra o vencimento; errar antecipa a revisão. */
+    if(nota===0) c.due=Math.min(c.due, now+INT[0]);
+    else if(nota===2) fcs.ok++;
+  }
+  else if(nota===0){ c.box=0; c.due=now+INT[0]; }
   else if(nota===1){ c.box=Math.max(1,Math.min(5,c.box)); c.due=now+INT[c.box]; }
   else { c.box=Math.min(5,c.box+1); c.due=now+INT[c.box]; fcs.ok++; }
   st.fc[id]=c; fcs.tot++; if(nova){ fcDiaNovo(); st.fcDay.n++; }
@@ -740,14 +803,21 @@ function flashcards(){
   }
   fcDiaNovo();
   const lista=fcDoFiltro(), dev=fcVencidos(lista).length, vistos=lista.filter(c=>st.fc[c.id]).length, dom=lista.filter(c=>st.fc[c.id]&&st.fc[c.id].box>=3).length;
-  const novosHoje=Math.max(0,Math.min(FC_NOVOS-st.fcDay.n, lista.length-vistos));
+  const naoVistos=lista.length-vistos, meta=metaFC(), feitas=st.fcDay.n, metaOk=meta>0&&feitas>=meta;
+  const botoes=[];
+  if(dev) botoes.push(`<button class="btn" id="fcRev">Revisar vencidos${dev>FC_SESS?` (primeiros ${FC_SESS})`:""}</button>`);
+  if(naoVistos) botoes.push(`<button class="btn${dev?" g":""}" id="fcNovos">${metaOk?`Continuar com +${Math.min(blocoFC(),naoVistos)} termos novos`:meta?`Aprender termos novos (faltam ${Math.min(meta-feitas,naoVistos)} da meta)`:"Aprender termos novos"}</button>`);
+  if(vistos) botoes.push(`<button class="btn g" id="fcFracos">Revisar os mais fracos</button>`);
   el.innerHTML=`<div class="card">${fcs&&fcs.tot?`<p class="note">Sessão concluída: ${fcs.ok} de ${fcs.tot} na primeira.</p>`:""}<h2>Flashcards</h2>
     <p class="note">${FC.length} termos do glossário: o termo na frente, a explicação no verso. Revisão espaçada, como no treino.</p>
     <div class="meta" id="fcSecs">${[0,1,2,3,4,5,6,7].map(k=>`<button class="chip ${fcSec===k?"y":""}" data-fs="${k}" aria-pressed="${fcSec===k}" style="min-height:44px;cursor:pointer">${k===0?"Todas":k===7?"Qual produto":"Seção "+k}</button>`).join("")}</div>
-    <p>${dev} para revisar · ${novosHoje} novos hoje · ${dom} de ${lista.length} dominados</p>
-    <div class="row"><span></span><button class="btn" id="fcIni">${dev||novosHoje?"Começar":"Revisar os mais fracos"}</button></div></div>`;
+    <p>${dev} para revisar · ${naoVistos} não vistos${meta?` · meta de ${meta} novos hoje (${Math.min(feitas,meta)} de ${meta})`:" · ritmo livre, sem meta"} · ${dom} de ${lista.length} dominados</p>
+    ${metaOk&&naoVistos?`<p><b>Meta de hoje cumprida.</b> Quer continuar aprendendo?</p>`:""}
+    ${feitas>=80?`<p class="note">Você já fez ${feitas} termos novos hoje. Pausa também consolida; continuar é escolha sua.</p>`:""}
+    <div class="row">${botoes.join("")}</div></div>`;
   el.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{ fcSec=+b.dataset.fs; render(); });
-  $("fcIni").onclick=fcIniciar;
+  const liga=(id,modo)=>{ const e=$(id); if(e) e.onclick=()=>fcIniciar(modo); };
+  liga("fcRev","revisao"); liga("fcNovos","novos"); liga("fcFracos","fracos");
 }
 
 /* ---------- Estudar ---------- */
@@ -778,23 +848,27 @@ function inicio(){
   diaNovo();
   const el=$("vi");
   const dom=Object.values(st.card).filter(c=>c.box>=3).length;
-  const dev=pendentes().length, novasDisp=Math.min(NOVOS-st.day.n, Q.filter((_,i)=>!st.card[i]).length);
+  const aprendendo=Object.keys(st.card).length-dom;
+  const dev=pendentes().length, naoVistas=Q.filter((_,i)=>!st.card[i]).length;
+  const meta=metaQ(), metaOk=meta>0&&st.day.n>=meta;
   const emTreino=st.tr&&st.tr.pos<st.tr.fila.length;
   const feita=m=>!!(st.mi[m.id]&&st.mi[m.id].fins>0), mProx=M.find(m=>!feita(m));
   const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct)[0];
   const passos=[
     {t:dev?`Revisar ${dev} ${dev===1?"questão vencida":"questões vencidas"}`:"Revisões em dia", sub:dev?"As que estão perto de ser esquecidas":"Nenhuma revisão vencida agora", ok:!dev, go:"t"},
-    {t:`Aprender ${NOVOS} questões novas`, sub:`${Math.min(st.day.n,NOVOS)} de ${NOVOS} feitas hoje`, ok:novasDisp<=0, go:"t", pct:Math.min(100,st.day.n/NOVOS*100)},
+    {t:meta?`Meta de hoje: ${meta} questões novas`:"Aprender questões novas",
+     sub:!naoVistas?"Você já viu todas as questões":metaOk?`Meta cumprida (${st.day.n} novas hoje) · continuar com +${Math.min(blocoQ(),naoVistas)} quando quiser`:meta?`${st.day.n} de ${meta} feitas hoje`:`${st.day.n} novas hoje · ritmo livre`,
+     ok:!naoVistas||metaOk, go:"t", pct:meta?Math.min(100,st.day.n/meta*100):undefined, continuar:metaOk&&naoVistas>0},
     mProx?{t:`Missão: ${mProx.nome}`, sub:`${mProx.p.length} decisões de negócio`, ok:false, go:"m"}:{t:"Treinar o ponto mais fraco", sub:fraca.n, ok:false, go:"o"}
   ];
   const cur=passos.findIndex(p=>!p.ok);
   const pv=st.pv&&!st.pv.fim;
   const fcDev=fcVencidos(FC).length;
-  el.innerHTML=`<div class="hoje-topo"><div class="linha note"><span>${dom} de ${Q.length} dominadas</span><span>${st.xp} XP · ${st.sq.n} ${st.sq.n===1?"dia seguido":"dias seguidos"}</span></div>
+  el.innerHTML=`<div class="hoje-topo"><div class="linha note"><span>${dom} de ${Q.length} dominadas · ${aprendendo} aprendendo</span><span>${st.xp} XP · ${st.sq.n} ${st.sq.n===1?"dia seguido":"dias seguidos"}</span></div>
       <div class="tr" role="img" aria-label="${dominioGeral()}% das questões dominadas"><i style="width:${dominioGeral()}%"></i></div></div>
     <h2 class="hoje-h">Hoje</h2>
     <ol class="passos">${passos.map((p,j)=>{ const atual=j===cur;
-      return `<li class="${p.ok?"feito":atual?"atual":""}"><span class="pn" aria-hidden="true">${p.ok?"✓":j+1}</span><div class="pt"><b>${esc(p.t)}</b><span class="note">${p.ok&&j>0?"Feito":esc(p.sub)}</span>${atual&&p.pct!==undefined?`<div class="tr"><i style="width:${p.pct}%"></i></div>`:""}${atual?`<button class="btn" data-hoje="${p.go}">${p.go==="t"&&emTreino?"Continuar":"Começar"}</button>`:""}</div></li>`; }).join("")}</ol>
+      return `<li class="${p.ok?"feito":atual?"atual":""}"><span class="pn" aria-hidden="true">${p.ok?"✓":j+1}</span><div class="pt"><b>${esc(p.t)}</b><span class="note">${esc(p.sub)}</span>${atual&&p.pct!==undefined?`<div class="tr"><i style="width:${p.pct}%"></i></div>`:""}${atual?`<button class="btn" data-hoje="${p.go}">${p.go==="t"&&emTreino?"Continuar":"Começar"}</button>`:p.continuar?`<button class="btn g" data-hoje="${p.go}">Continuar aprendendo</button>`:""}</div></li>`; }).join("")}</ol>
     ${fcDev?`<button class="lin" data-hoje="f"><span><b>Flashcards</b><small>${fcDev} para revisar hoje</small></span><span class="seta" aria-hidden="true">›</span></button>`:""}
     <div class="card prova-card"><div class="linha"><b>Fazer a prova</b><span class="note">quando quiser</span></div>
       <p class="note">${pv?"Você tem uma prova em andamento.":`Domínio geral: <b>${dominioGeral()}%</b>. A prova está sempre liberada.`}</p>
