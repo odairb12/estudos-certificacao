@@ -822,21 +822,40 @@ function flashcards(){
 
 /* ---------- Estudar ---------- */
 function estudar(){
+  diaNovo();
   const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct||x.s-y.s)[0];
   const temaFraco=(()=>{ const cs=st.card, qs=Q.map((_,i)=>i).filter(i=>Q[i].s===fraca.s); const ts=[...new Set(qs.map(i=>T[i]))];
     return ts.map(t=>{ const ti=qs.filter(i=>T[i]===t); return [t, ti.filter(i=>cs[i]&&cs[i].box>=3).length/ti.length]; }).sort((a,b)=>a[1]-b[1])[0][0]; })();
-  const fcDev=fcVencidos(FC).length, fcVistos=Object.keys(st.fc).length;
+  const ti=Q.map((_,i)=>i).filter(i=>T[i]===temaFraco);
+  const td=ti.filter(i=>st.card[i]&&st.card[i].box>=3).length;
+  const minutos=Math.max(1,Math.round(ti.length*0.6));
+  const meta=metaQ(), metaOk=meta>0&&st.day.n>=meta;
+  const sub=meta?(metaOk?`Estudar, sem teto. Meta de hoje cumprida (${st.day.n} novas). Continue quando quiser.`
+    :`Estudar, sem teto. Meta de hoje: ${meta} novas (${Math.min(st.day.n,meta)} de ${meta}).`)
+    :"Estudar, sem teto, no seu ritmo.";
+  const fcDev=fcVencidos(FC).length;
   const feitas=M.filter(m=>st.mi[m.id]&&st.mi[m.id].fins>0).length;
-  const itens=[
-    ["o","Por tópico",`Mais fraco agora: ${temaFraco}`],
-    ["f","Flashcards",fcVistos?`${fcDev} para revisar · ${FC.length} termos`:`${FC.length} termos do glossário`],
-    ["d","Pares parecidos",`${D.length} pares · ${D.slice(0,2).map(d=>`${d.a} × ${d.b}`).join(", ")}…`],
-    ["m","Missões",`${M.length} casos de empresa · ${feitas} de ${M.length}`],
-    ["q","Todas as questões",`${Q.length}, em ordem de seção`],
-    ["g","Glossário","Busca por termo"]
+  const dom=Object.values(st.card).filter(c=>c.box>=3).length;
+  const cartoes=[
+    ["f",FC.length,"Flashcards",fcDev?`${fcDev} para revisar · continue quando quiser`:"Nenhum vencido · continue aprendendo"],
+    ["d",D.length,"Pares parecidos",`${D[0].a} × ${D[0].b} e outros que confundem.`],
+    ["m",`${feitas}/${M.length}`,"Missões",feitas>=M.length?"Casos concluídos · refaça quando quiser":"Casos de empresa para decidir."],
+    ["q",Q.length,"Questões",`Todas, em ordem de seção · ${dom} dominadas`]
   ];
-  $("vs").innerHTML=`<div class="card"><h2>Estudar</h2><p class="note">Escolha por onde treinar.</p>
-    <div class="lista">${itens.map(([k,t,sub])=>`<button class="lin" data-ir="${k}"><span><b>${t}</b><small>${esc(sub)}</small></span><span class="seta" aria-hidden="true">›</span></button>`).join("")}</div></div>`;
+  $("vs").innerHTML=`<div class="card"><h2>Estudar</h2><p class="note">${esc(sub)}</p>
+    <button class="est-prox" id="estProx" aria-label="Treinar ${esc(temaFraco)}: ${ti.length} questões, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}">
+      <span class="est-rot">Próximo passo</span>
+      <span class="est-tit">Treinar ${esc(temaFraco)}</span>
+      <span class="est-sub">${td>=ti.length?"Para manter o domínio":"Seu tópico mais fraco agora"}. ${ti.length} ${ti.length===1?"questão":"questões"}, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}.</span>
+      <span class="est-bar" role="img" aria-label="${td} de ${ti.length} dominadas neste tópico"><i style="width:${ti.length?Math.round(td/ti.length*100):0}%"></i></span>
+      <span class="est-meta">${td} de ${ti.length} dominadas neste tópico</span>
+    </button>
+    <button class="linkb est-topicos" id="estTopicos">Ver todos os tópicos ›</button>
+    <div class="est-grid">${cartoes.map(([k,num,t,estado])=>`<button class="est-card" data-ir="${k}"><span class="est-num">${esc(num)}</span><span class="est-nome">${t}</span><span class="est-estado">${esc(estado)}</span></button>`).join("")}
+      <button class="est-card est-largo" data-ir="g"><span class="est-largo-txt"><span class="est-nome">Glossário</span><span class="est-estado">Busca por termo</span></span><span class="seta" aria-hidden="true">›</span></button>
+    </div></div>`;
+  $("estProx").onclick=()=>{ msg=""; iniciarTreino("topico", ti); aba("t"); window.scrollTo(0,0); };
+  $("estTopicos").onclick=()=>{ msg=""; aba("o"); window.scrollTo(0,0); };
   $("vs").querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{ msg=""; aba(b.dataset.ir); window.scrollTo(0,0); });
 }
 

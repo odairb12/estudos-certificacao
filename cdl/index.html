@@ -378,6 +378,27 @@ details.como{margin-top:12px}details.como summary{cursor:pointer;color:var(--mut
 .lin .seta{color:var(--mut);font-size:20px;flex:none}
 .lin:hover b{text-decoration:underline;text-underline-offset:4px}
 #vi>.lin{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 6px}
+/* ---------- Estudar: próximo passo e cartões ---------- */
+.est-prox{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;text-align:left;border:0;cursor:pointer;color:#fff;font:inherit;border-radius:24px;padding:20px;margin:18px 0 2px;background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 52%,#000),color-mix(in srgb,var(--acc) 26%,#000));box-shadow:0 18px 40px -18px color-mix(in srgb,var(--acc) 65%,#000);transition:transform .15s}
+.est-prox:hover{transform:translateY(-1px)}
+.est-rot{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+.est-tit{font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.est-sub{font-size:13.5px;line-height:1.5;opacity:.88}
+.est-bar{display:block;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}
+.est-bar i{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .4s ease}
+.est-meta{font-size:12.5px;opacity:.85;font-variant-numeric:tabular-nums}
+.est-topicos{padding-left:2px}
+.est-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.est-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;cursor:pointer;color:inherit;font:inherit;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line);border-radius:20px;padding:16px;min-height:118px;transition:border-color .15s,transform .15s}
+.est-card:hover{border-color:var(--acc);transform:translateY(-1px)}
+.est-num{font-size:26px;font-weight:800;line-height:1.1;color:var(--acc);font-variant-numeric:tabular-nums}
+.est-nome{font-size:16px;font-weight:700;line-height:1.3}
+.est-estado{font-size:12.5px;line-height:1.5;color:var(--mut)}
+.est-largo{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:space-between}
+.est-largo-txt{display:flex;flex-direction:column;gap:2px}
+.est-largo .seta{color:var(--mut);font-size:22px;flex:none}
+@media(max-width:360px){.est-grid{grid-template-columns:1fr}.est-card{min-height:0}}
+@media (prefers-reduced-motion:reduce){.est-prox,.est-card{transition:none}.est-prox:hover,.est-card:hover{transform:none}}
 details.outras{margin:6px 0 4px;border-top:1px solid var(--line);padding-top:6px}
 details.outras summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:40px;display:flex;align-items:center}
 .outra-t{margin:10px 0 4px;font-size:14.5px}.outra-t b{color:var(--mut);margin-right:6px}
@@ -431,6 +452,6 @@ details.outras summary{cursor:pointer;color:var(--mut);font-size:14px;min-height
 <script src="/cdl/visual.js?v=10"></script>
 <script src="/cdl/termos.js?v=1"></script>
 <script src="/cdl/flashcards.js?v=1"></script>
-<script src="/cdl/app.js?v=17"></script>
+<script src="/cdl/app.js?v=18"></script>
 </body>
 </html>
