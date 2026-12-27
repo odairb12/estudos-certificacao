@@ -3,20 +3,31 @@
    - Arquivos versionados (?v=): cópia guardada primeiro; a versão na URL e o
      precache a cada nova versão deste arquivo garantem a atualização.
    - Demais arquivos do próprio site: cópia guardada e atualização em segundo plano. */
-const VERSAO = "estudos-v24";
+const VERSAO = "estudos-v25";
 const ARQUIVOS = [
-  "/", "/manifest.webmanifest", "/modos.css?v=9", "/modos.js?v=4", "/home.js?v=3",
+  "/", "/manifest.webmanifest", "/modos.css?v=9", "/modos.js?v=4", "/home.js?v=4",
   "/icons/icon.svg", "/icons/maskable.svg",
   "/cdl/",
-  "/cdl/dados.js?v=5", "/cdl/extra.js?v=8", "/cdl/visual.js?v=10", "/cdl/termos.js?v=1", "/cdl/flashcards.js?v=2", "/cdl/app.js?v=19"
+  "/cdl/dados.js?v=5", "/cdl/extra.js?v=8", "/cdl/visual.js?v=10", "/cdl/termos.js?v=1", "/cdl/flashcards.js?v=2", "/cdl/app.js?v=20"
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSAO)
-    .then(c => Promise.allSettled(ARQUIVOS.map(u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return c.put(u, r); }))))
-    .then(rs => { const falhas = rs.filter(r => r.status === "rejected").length;
-      if (falhas) console.warn("Pré-cache incompleto:", falhas, "arquivo(s)"); })
-    .then(() => self.skipWaiting()));
+  /* Ativação atômica: pré-cache completo ou a versão anterior continua
+     valendo. Nunca trocar um cache bom por um quebrado. */
+  e.waitUntil((async () => {
+    const respostas = await Promise.all(ARQUIVOS.map(async u => {
+      const r = await fetch(u, { cache: "no-cache" });
+      if (!r.ok) throw new Error(u + " " + r.status);
+      return [u, r];
+    }));
+    const c = await caches.open(VERSAO);
+    for (const [u, r] of respostas) await c.put(u, r);
+    await self.skipWaiting();
+  })().catch(async err => {
+    console.warn("Pré-cache incompleto, mantendo a versão anterior:", err && err.message);
+    await caches.delete(VERSAO);
+    throw err;
+  }));
 });
 
 self.addEventListener("activate", e => {
@@ -40,7 +51,12 @@ self.addEventListener("fetch", e => {
 
   /* Navegação: rede primeiro, mas sem travar em rede lenta. */
   if (r.mode === "navigate") {
-    const rede = fetch(r, { cache: "no-cache" }).then(res => guardar(e, r, res));
+    const rede = fetch(r, { cache: "no-cache" }).then(res => {
+      if (!res.ok) return caches.match(r, { ignoreSearch: true })
+        .then(m => m || caches.match(url.pathname.startsWith("/cdl") ? "/cdl/" : "/"))
+        .then(m => m || res);
+      return guardar(e, r, res);
+    });
     const limite = new Promise((_, rejeita) => setTimeout(rejeita, 2500));
     e.respondWith(Promise.race([rede, limite]).catch(() =>
       caches.match(r, { ignoreSearch: true })

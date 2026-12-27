@@ -21,3 +21,7 @@ Produção: https://estudos-certificacoes.vercel.app
 ## Como publicar
 
 São arquivos estáticos na raiz, sem etapa de build. O deploy de produção é automático apenas em commits na branch `main`; pushes em outras branches não geram deploy nem preview. Na Vercel, o projeto publica a raiz deste repositório como site estático, e o `vercel.json` cuida de servir a página do CDL nas rotas `/cdl/treino`, `/cdl/prova`, `/cdl/flashcards`, `/cdl/questoes/2` e demais telas.
+
+## Caminho não perfeito
+
+O site foi endurecido para quem interrompe, some por dias ou troca de aparelho: falha ao salvar aparece em aviso fixo com cópia do progresso, dado ilegível ou de versão futura vai para quarentena sem sobrescrita, abas sincronizam pelo evento `storage`, treino/flashcards/pares pausam e retomam de onde pararam (sessão nova não substitui a ativa sem segundo toque), revisões vencidas têm triagem com sessões curtas, a prova avisa que o relógio não pausa e credita os acertos, e a importação mescla os dois aparelhos com desfazer. Deploy continua só da `main`, sem preview.

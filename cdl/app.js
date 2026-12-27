@@ -11,7 +11,7 @@ const ritmo = () => RITMOS[st.cfg.ritmo] || RITMOS.normal;
 const metaQ = () => ritmo().q, metaFC = () => ritmo().fc;
 /* Bloco de conteúdo novo: o que falta da meta; meta cumprida, outro bloco igual.
    No ritmo livre, blocos fixos de sessão. */
-const blocoQ = () => { const m=metaQ(); if(!m) return SESS; const falta=m-st.day.n; return falta>0?falta:m; };
+const blocoQ = () => { const m=metaQ(); if(!m) return SESS; const falta=m-metaFeitas(); return falta>0?falta:m; };
 const blocoFC = () => { const m=metaFC(); if(!m) return FC_SESS; const falta=m-st.fcDay.n; return falta>0?falta:m; };
 const CONF = ["Tenho certeza","Acho que sim","Chutei"];
 const APOSTA = [[3,-3],[2,-1],[1,0]];
@@ -20,11 +20,30 @@ const $ = id => document.getElementById(id);
 const L = ["A","B","C","D","E"];
 const hoje = () => { const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
 const ontem = () => { const d=new Date(Date.now()-DIA); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
-function tocaSequencia(){ const h=hoje(); if(st.sq.last===h) return; st.sq.n = st.sq.last===ontem() ? st.sq.n+1 : 1; st.sq.best=Math.max(st.sq.best,st.sq.n); st.sq.last=h; }
-const novo = () => ({v:3, idx:0, ans:{}, ord:{}, card:{}, day:{d:"",n:0}, tr:null, du:{}, dq:null, pv:null, ph:[], mi:{}, mc:null,
-  cfg:{mv:true, ritmo:"normal", prova:""}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, xp:0, sq:{n:0,best:0,last:""}, fc:{}, fcDay:{d:"",n:0}});
+const diaDe = t => { const d=new Date(t); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); };
+/* Um dia de descanso não quebra a sequência; voltar depois de mais tempo
+   recomeça a contagem, mas a melhor sequência fica registrada. */
+function tocaSequencia(){ const h=hoje(); if(st.sq.last===h) return;
+  const anteontem=diaDe(Date.now()-2*DIA);
+  st.sq.n = (st.sq.last===ontem()||st.sq.last===anteontem) ? st.sq.n+1 : 1;
+  st.sq.best=Math.max(st.sq.best,st.sq.n); st.sq.last=h; }
+const novo = () => ({v:3, idx:0, ans:{}, ord:{}, card:{}, day:{d:"",n:0,cred:0}, tr:null, du:{}, dq:null, pv:null, ph:[], mi:{}, mc:null,
+  cfg:{mv:true, ritmo:"normal", prova:"", onb:false, nivel:""}, mo:{c:0,t:0}, pts:0, cal:{0:{c:0,t:0},1:{c:0,t:0},2:{c:0,t:0}}, xp:0, sq:{n:0,best:0,last:""}, fc:{}, fcDay:{d:"",n:0}, fcs:null, backupEm:""});
 let st = novo(), tmp = [], zeraArm = false, entArm = false, msg = "", tab = "i", vista = {}, filtro = 0, verTodas = false, relogio = null;
 let buscaPares = "", buscaTemas = "", impArm = false, impPendente = null, provaFmt = "c", fcs = null, fcSec = 0;
+let salvarBloqueado = false, substituirArm = {chave:"", t:0}, onbSel = {nivel:"", ritmo:"normal"};
+/* Começar outra sessão não apaga a que está em andamento sem um segundo toque. */
+function podeSubstituir(chave, rotulo){
+  const agora=Date.now();
+  if(substituirArm.chave===chave && agora-substituirArm.t<15000){ substituirArm={chave:"",t:0}; return true; }
+  substituirArm={chave, t:agora};
+  msg=`Você tem ${rotulo} em andamento. Toque de novo para substituir, ou continue de onde parou.`;
+  anunciar(msg); render(); return false;
+}
+const dataValida = v => { if(!/^\d{4}-\d{2}-\d{2}$/.test(v||"")) return false;
+  const [a,m,d]=v.split("-").map(Number), dt=new Date(a,m-1,d);
+  return dt.getFullYear()===a && dt.getMonth()===m-1 && dt.getDate()===d; };
+const buscaCasa = (texto, busca) => { const t=normTxt(texto); return normTxt(busca).split(/\s+/).filter(Boolean).every(w=>t.includes(w)); };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -42,14 +61,43 @@ const objetoPuro = x => !!x && typeof x==="object" && !Array.isArray(x);
 function anunciar(txt){ const e=document.getElementById("anuncio"); if(e){ e.textContent=""; requestAnimationFrame(()=>{ e.textContent=txt; }); } }
 
 /* ---------- Salvar e carregar ---------- */
-function salvar(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); return true; }catch(e){ return false; } }
+/* Progresso nunca some em silêncio: se o navegador não deixar salvar, um aviso
+   fixo aparece com o caminho para copiar o progresso. Dado corrompido ou de
+   versão futura vai para quarentena e bloqueia a sobrescrita até a pessoa decidir. */
+function mostrarAvisoSalvar(texto, botoes){
+  const e=document.getElementById("avisoSalvar"); if(!e) return;
+  e.innerHTML=`<b>${esc(texto)}</b>`+(botoes||[]).map(([id,rot])=>` <button class="btn g sm" id="${id}">${rot}</button>`).join("");
+  e.hidden=false;
+  const cp=document.getElementById("avisoCopiar");
+  if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(JSON.stringify(st)); anunciar("Progresso copiado."); }
+    catch(err){ msg="Não deu para copiar automaticamente. Em Eu, use «Copiar progresso»."; aba("p"); } };
+  const bx=document.getElementById("avisoBaixarQuarentena");
+  if(bx) bx.onclick=()=>{ try{ baixarTexto(KEY+"_quarentena", localStorage.getItem(KEY+"_quarentena")||""); }catch(err){} };
+  const zn=document.getElementById("avisoComecarZero");
+  if(zn) zn.onclick=()=>{ salvarBloqueado=false; st=novo(); vista={}; tmp=[]; fcs=null;
+    try{ localStorage.removeItem(KEY); }catch(err){}
+    msg="Começando do zero neste aparelho. A cópia em quarentena continua guardada."; salvar(); aba("i"); };
+}
+function esconderAvisoSalvar(){ const e=document.getElementById("avisoSalvar"); if(e){ e.hidden=true; e.innerHTML=""; } }
+function salvar(){
+  if(salvarBloqueado) return false;
+  try{ localStorage.setItem(KEY, JSON.stringify(st)); esconderAvisoSalvar(); return true; }
+  catch(e){ mostrarAvisoSalvar("Não consegui salvar seu progresso neste navegador. Ele pode se perder ao fechar a página.",
+    [["avisoCopiar","Copiar meu progresso agora"]]); return false; }
+}
+function baixarTexto(nome, texto){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([texto],{type:"application/json"}));
+  a.download=nome+".json"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
 function sanitizarResposta(i, a){
   if(!Q[i] || !objetoPuro(a) || !Array.isArray(a.sel)) return null;
   const sel=[...new Set(a.sel.filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))];
   if(!sel.length || sel.length>Q[i].k) return null;
   const conf=[0,1,2].includes(a.conf)?a.conf:null;
   const ok=sel.length===Q[i].k && acertou(i,sel);
-  const r={sel, ok, conf, pts:conf===null?0:APOSTA[conf][ok?0:1], pratica:!!a.pratica};
+  const r={sel, ok, conf, pts:conf===null?0:APOSTA[conf][ok?0:1], pratica:!!a.pratica, rep:!!a.rep};
   if(objetoPuro(a.mv) && Number.isInteger(a.mv.alvo) && a.mv.alvo>=0 && a.mv.alvo<Q[i].o.length && Array.isArray(a.mv.opts) && a.mv.opts.every(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length))
     r.mv={alvo:a.mv.alvo, opts:a.mv.opts.slice(0,4), pick:(a.mv.pick===null||a.mv.pick===-1||a.mv.opts.includes(a.mv.pick))?a.mv.pick:null};
   return r;
@@ -66,12 +114,13 @@ function limpar(s){
     if(Q[i] && Array.isArray(o) && o.length===Q[i].o.length && [...o].sort().every((x,j)=>x===j)) n.ord[i]=o; }
   for(const k in (s.card||{})){ const i=+k, c=s.card[k];
     if(Q[i] && c && num(c.box) && num(c.due)) n.card[i]={box:Math.max(0,Math.min(5,c.box|0)), due:c.due, n:naoNeg(c.n), ch:naoNeg(c.ch), er:naoNeg(c.er)}; }
-  if(s.day && typeof s.day.d==="string") n.day={d:s.day.d, n:naoNeg(s.day.n)};
+  if(s.day && typeof s.day.d==="string") n.day={d:s.day.d.slice(0,12), n:naoNeg(s.day.n), cred:Math.min(50,Math.max(0,Number(s.day.cred)||0))};
   if(s.tr && idsOk(s.tr.fila) && s.tr.fila.length){
     const pos=Math.max(0,Math.min(s.tr.fila.length,s.tr.pos|0));
     let cur=null; const qi=s.tr.fila[pos];
     if(pos<s.tr.fila.length){ const r=sanitizarResposta(qi,s.tr.cur); if(r && r.sel.length===Q[qi].k && r.conf!==null) cur=r; }
-    n.tr={fila:s.tr.fila, pos, cur, ok:naoNeg(s.tr.ok), ch:naoNeg(s.tr.ch), tot:naoNeg(s.tr.tot), pts:s.tr.pts|0, xp:naoNeg(s.tr.xp), modo:["revisao","novas","fracas","topico"].includes(s.tr.modo)?s.tr.modo:"revisao"};
+    n.tr={fila:s.tr.fila, pos, cur, ok:naoNeg(s.tr.ok), ch:naoNeg(s.tr.ch), tot:naoNeg(s.tr.tot), pts:s.tr.pts|0, xp:naoNeg(s.tr.xp), modo:["revisao","novas","fracas","topico"].includes(s.tr.modo)?s.tr.modo:"revisao",
+      base:Math.max(1,Math.min(s.tr.fila.length, s.tr.base|0||s.tr.fila.length)), rep:naoNeg(s.tr.rep), encerrado:!!s.tr.encerrado};
     if(cur) n.ans[qi]=cur;
   }
   for(const k in (s.du||{})){ const d=s.du[k]; if(D.some(x=>x.id===k) && objetoPuro(d)) n.du[k]={t:naoNeg(d.t), c:Math.min(naoNeg(d.c),naoNeg(d.t))}; }
@@ -82,7 +131,7 @@ function limpar(s){
       const [id,k]=s.dq.fila[pos], d=D.find(x=>x.id===id);
       cur={pick:s.dq.cur.pick, ok:s.dq.cur.pick===d.p[k][1]};
     }
-    n.dq={fila:s.dq.fila.map(par=>[par[0],par[1]]), pos, cur, ok:naoNeg(s.dq.ok), tot:naoNeg(s.dq.tot)};
+    n.dq={fila:s.dq.fila.map(par=>[par[0],par[1]]), pos, cur, ok:naoNeg(s.dq.ok), tot:naoNeg(s.dq.tot), encerrado:!!s.dq.encerrado};
   }
   if(s.pv && idsOk(s.pv.ids) && s.pv.ids.length && num(s.pv.ini) && num(s.pv.dur) && s.pv.dur>0){
     const sel={}; for(const k in (s.pv.sel||{})){ const i=+k; if(s.pv.ids.includes(i) && Array.isArray(s.pv.sel[k])) sel[i]=s.pv.sel[k].filter(x=>Number.isInteger(x)&&x>=0&&x<Q[i].o.length).slice(0,Q[i].k); }
@@ -101,13 +150,20 @@ function limpar(s){
   if(typeof s.mc==="string" && n.mi[s.mc]) n.mc=s.mc;
   if(s.cfg && typeof s.cfg.mv==="boolean") n.cfg.mv=s.cfg.mv;
   if(s.cfg && RITMOS[s.cfg.ritmo]) n.cfg.ritmo=s.cfg.ritmo;
-  if(s.cfg && typeof s.cfg.prova==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s.cfg.prova)) n.cfg.prova=s.cfg.prova;
+  if(s.cfg && dataValida(s.cfg.prova)) n.cfg.prova=s.cfg.prova;
+  if(s.cfg && typeof s.cfg.onb==="boolean") n.cfg.onb=s.cfg.onb;
+  if(s.cfg && ["nunca","ja","explorando"].includes(s.cfg.nivel)) n.cfg.nivel=s.cfg.nivel;
   if(objetoPuro(s.mo)) n.mo={t:naoNeg(s.mo.t), c:Math.min(naoNeg(s.mo.c),naoNeg(s.mo.t))};
   if(num(s.pts)) n.pts=s.pts|0;
   if(objetoPuro(s.cal)) for(const k of [0,1,2]) if(objetoPuro(s.cal[k])) n.cal[k]={t:naoNeg(s.cal[k].t), c:Math.min(naoNeg(s.cal[k].c),naoNeg(s.cal[k].t))};
   for(const k in (objetoPuro(s.fc)?s.fc:{})){ const c=s.fc[k];
     if(FC.some(x=>x.id===k) && objetoPuro(c) && num(c.box) && num(c.due)) n.fc[k]={box:Math.max(0,Math.min(5,c.box|0)), due:c.due, n:naoNeg(c.n)}; }
   if(objetoPuro(s.fcDay) && typeof s.fcDay.d==="string") n.fcDay={d:s.fcDay.d.slice(0,12), n:naoNeg(s.fcDay.n)};
+  if(objetoPuro(s.fcs) && Array.isArray(s.fcs.fila) && s.fcs.fila.length && s.fcs.fila.every(id=>FC.some(c=>c.id===id)))
+    n.fcs={fila:s.fcs.fila.slice(0,200), pos:Math.max(0,Math.min(s.fcs.fila.length,s.fcs.pos|0)), virado:!!s.fcs.virado,
+      ok:naoNeg(s.fcs.ok), tot:naoNeg(s.fcs.tot), modo:["revisao","novos","fracos"].includes(s.fcs.modo)?s.fcs.modo:"revisao", encerrado:!!s.fcs.encerrado,
+      primeiros:objetoPuro(s.fcs.primeiros)?Object.fromEntries(Object.entries(s.fcs.primeiros).filter(([k,v])=>FC.some(c=>c.id===k)&&[0,1,2].includes(v))):{}};
+  if(typeof s.backupEm==="string" && dataValida(s.backupEm)) n.backupEm=s.backupEm;
   return n;
 }
 /* Importação é mais estrita que a leitura local: exige o formato que o próprio site copia. */
@@ -120,13 +176,26 @@ function validarImportacao(s){
 }
 const temProgresso = x => Object.keys(x.ans).length>0 || Object.keys(x.card).length>0 || x.pts!==0 || x.ph.length>0 || Object.keys(x.fc).length>0 || Object.values(x.mi).some(m=>m.fins>0||m.pos>0);
 function carregar(){
-  try{ const bruto=localStorage.getItem(KEY), obj=JSON.parse(bruto||"null");
-    if(objetoPuro(obj) && obj.v===3){ const v3=limpar(obj); if(v3) return v3; }
-    else if(objetoPuro(obj) && Number.isFinite(obj.v) && obj.v>3){
-      try{ localStorage.setItem(KEY+"_backup_v"+obj.v, bruto); }catch(e){}
-      msg="Encontrei um progresso de uma versão mais nova do site e guardei uma cópia de segurança sem apagá-lo.";
+  let bruto=null;
+  try{ bruto=localStorage.getItem(KEY); }catch(e){}
+  if(bruto){
+    let obj=null, quebrou=false;
+    try{ obj=JSON.parse(bruto); }catch(e){ quebrou=true; }
+    if(!quebrou && objetoPuro(obj) && obj.v===3){ const v3=limpar(obj); if(v3) return v3; quebrou=true; }
+    else if(!quebrou && objetoPuro(obj) && Number.isFinite(obj.v) && obj.v>3){
+      try{ if(!localStorage.getItem(KEY+"_quarentena")) localStorage.setItem(KEY+"_quarentena", bruto); }catch(e){}
+      salvarBloqueado=true;
+      msg="Encontrei um progresso de uma versão mais nova do site. Guardei uma cópia em quarentena e não vou sobrescrevê-lo.";
+      return null;
     }
-  }catch(e){}
+    else if(!quebrou && !objetoPuro(obj)) quebrou=true;
+    if(quebrou){
+      try{ if(!localStorage.getItem(KEY+"_quarentena")) localStorage.setItem(KEY+"_quarentena", bruto); }catch(e){}
+      salvarBloqueado=true;
+      msg="O progresso guardado neste navegador está ilegível. Guardei uma cópia em quarentena e não vou sobrescrevê-lo sem você decidir.";
+      return null;
+    }
+  }
   try{ const v2=JSON.parse(localStorage.getItem(OLD)||"null");
     if(!objetoPuro(v2) || ![undefined,2].includes(v2.v)) return null;
     const n=limpar(v2); if(!n) return null;
@@ -135,7 +204,11 @@ function carregar(){
 }
 
 /* ---------- Registro de respostas e apostas ---------- */
-function diaNovo(){ if(st.day.d!==hoje()) st.day={d:hoje(), n:0}; }
+function diaNovo(){ if(st.day.d!==hoje()) st.day={d:hoje(), n:0, cred:0}; }
+/* Revisão e prova também contam para a meta do dia, com crédito parcial:
+   estudar de outro jeito não é estudar menos. */
+const metaFeitas = () => { diaNovo(); return st.day.n + Math.floor(st.day.cred||0); };
+function creditarMeta(v){ diaNovo(); st.day.cred=Math.min(50,(st.day.cred||0)+v); }
 /* Só a primeira vez e a revisão vencida movem o espaçamento. Prática
    (antecipar, refazer, treinar por tópico) vale XP reduzido e não empurra o
    vencimento; erro ou chute na prática antecipa a revisão. */
@@ -154,23 +227,29 @@ function cartao(i, ok, conf){
   st.card[i]=c;
   return pratica;
 }
-function registrar(i, sel, conf){
+function registrar(i, sel, conf, opcoes){
+  const repetida = !!(opcoes && opcoes.repetida);
   const ok = acertou(i,sel);
-  const pts = APOSTA[conf][ok?0:1];
+  const pts = repetida ? 0 : APOSTA[conf][ok?0:1];
   const nova = !st.card[i];
   const pratica = !!st.card[i] && st.card[i].due>Date.now();
   const xpGanho = ok ? (pratica?5:10) : 0;
-  const a = {sel:[...sel], ok, conf, pts, pratica};
-  st.pts += pts; st.cal[conf].t++; if(ok) st.cal[conf].c++;
+  const a = {sel:[...sel], ok, conf, pts, pratica, rep:repetida};
+  if(!repetida){ st.pts += pts; st.cal[conf].t++; if(ok) st.cal[conf].c++; }
   st.xp += xpGanho; tocaSequencia();
-  if(nova){ diaNovo(); st.day.n++; }
-  if(st.cfg.mv && (!ok || conf===2)){
+  if(nova && !repetida){ diaNovo(); st.day.n++; }
+  else if(!nova && !pratica && !repetida) creditarMeta(0.5);
+  /* O desafio do motivo só entra depois das primeiras questões: quem está
+     começando recebe a explicação primeiro, sem uma segunda tarefa no erro. */
+  if(st.cfg.mv && Object.keys(st.card).length>=5 && (!ok || conf===2)){
     const erradas=[...Q[i].o.keys()].filter(o=>!certo(i,o));
     const alvo = sel.find(o=>!certo(i,o)) ?? erradas[Math.floor(Math.random()*erradas.length)];
     const outras = shuffle(erradas.filter(o=>o!==alvo)).slice(0,2);
     a.mv = {alvo, opts:shuffle([alvo,...outras]), pick:null};
   }
-  st.ans[i]=a; cartao(i, ok, conf);
+  /* Repetição logo após a explicação não apaga o erro original nem o ponto cego. */
+  if(!(repetida && st.ans[i])) st.ans[i]=a;
+  cartao(i, ok, conf);
   anunciar(ok?`Resposta certa. Mais ${xpGanho} XP.`:"Resposta errada.");
   return a;
 }
@@ -189,7 +268,7 @@ function questaoHTML0(i, a, sel){
     if(a && !desafio){ if(c||s) h+=explicacao(i,o,c,s); else outras.push([o,pos]); }
   });
   if(!a){
-    if(sel.length===q.k) h+=`<p class="pq">Qual a sua confiança?</p><div class="cf">${CONF.map((t,c)=>`<button class="btn" data-c="${c}"><span>${t}</span></button>`).join("")}</div>`;
+    if(sel.length===q.k) h+=`<p class="pq">Qual a sua confiança?</p><div class="cf">${CONF.map((t,c)=>`<button class="btn" data-c="${c}"><span>${t}</span></button>`).join("")}</div>${Object.keys(st.ans).length<3?`<p class="note">Sua confiança decide quando a questão volta: chute e erro voltam logo, certeza certa volta em dias. Não é nota.</p>`:""}`;
     else h+=`<p class="note">${ms?`Marque duas alternativas (${sel.length}/2) e depois diga sua confiança.`:"Escolha uma alternativa e depois diga sua confiança."}</p>`;
     return h;
   }
@@ -199,6 +278,7 @@ function questaoHTML0(i, a, sel){
                  : a.ok ? (a.conf===2?"Acertou no chute: a questão volta logo.":a.conf===0?"Acertou com segurança.":"Acertou. Volta em alguns dias.")
                  : (a.conf===0?"Errou com certeza: sinal de conceito trocado.":"Errou. A questão volta daqui a pouco.");
   h+=`<div class="ver ${a.ok&&a.conf!==2?"ok":"no"}">${selo(a.ok,a.conf)}<span>${t}</span></div>`;
+  if(!a.ok && !desafio) h+=`<div class="row" style="margin-top:4px"><button class="btn g sm" data-gloss="${esc(T[i])}">Ver «${esc(T[i])}» no glossário</button></div>`;
   if(desafio){
     const al=Q[i].o[a.mv.alvo][0];
     h+=`<div class="mv"><p class="pq">Por que «${al}» não serve aqui?</p>
@@ -220,6 +300,7 @@ function ligarQuestao(i, commit, a){
     render();
   });
   document.querySelectorAll(raiz+"[data-c]").forEach(b=>b.onclick=()=>commit(+b.dataset.c));
+  document.querySelectorAll(raiz+"[data-gloss]").forEach(b=>b.onclick=()=>{ aba("g"); const inp=$("busca"); if(inp){ inp.value=b.dataset.gloss; glossario(); } window.scrollTo(0,0); });
   document.querySelectorAll(raiz+"[data-m]").forEach(b=>b.onclick=()=>{
     const m=+b.dataset.m; a.mv.pick=m;
     if(m!==-1){ st.mo.t++; if(m===a.mv.alvo) st.mo.c++; }
@@ -229,17 +310,33 @@ function ligarQuestao(i, commit, a){
 const aguardandoMotivo = a => a && a.mv && a.mv.pick===null;
 
 /* ---------- Treino do dia ---------- */
-function pendentes(){ const now=Date.now(); return Object.keys(st.card).map(Number).filter(i=>st.card[i].due<=now).sort((a,b)=>st.card[a].due-st.card[b].due); }
+/* Vencidas mais críticas primeiro: caixa menor (mais fraca) e maior atraso. */
+function pendentes(){ const now=Date.now(); return Object.keys(st.card).map(Number).filter(i=>st.card[i].due<=now)
+  .sort((a,b)=>st.card[a].box-st.card[b].box || st.card[a].due-st.card[b].due); }
+const sessaoAtiva = () => st.tr && !st.tr.encerrado && st.tr.pos<st.tr.fila.length;
 /* Filas separadas: revisão vencida nunca disputa vaga com conteúdo novo. */
-function iniciarTreino(modo, ids){
+function iniciarTreino(modo, ids, limite){
   diaNovo();
+  if(sessaoAtiva() && (st.tr.pos>0 || st.tr.cur) &&
+     !podeSubstituir("treino",`um treino (${Math.min(st.tr.pos+1,st.tr.fila.length)} de ${st.tr.fila.length})`)) return false;
   let fila;
-  if(ids){ modo="topico"; fila=shuffle(ids); }
-  else if(modo==="novas") fila=intercalar(shuffle(Q.map((_,i)=>i).filter(i=>!st.card[i]))).slice(0,blocoQ());
+  const cap = limite||SESS;
+  if(ids){ modo="topico"; const now=Date.now();
+    /* Tópico: vencidas, depois fracas, depois não vistas; dominadas por último. */
+    const peso=i=>{ const c=st.card[i]; if(!c) return 2; if(c.due<=now) return 0; return c.box<3?1:3; };
+    fila=[...ids].sort((a,b)=>peso(a)-peso(b) || (st.card[a]?.box??9)-(st.card[b]?.box??9)).slice(0,cap); }
+  else if(modo==="novas"){
+    const naoVistas=Q.map((_,i)=>i).filter(i=>!st.card[i]);
+    /* Quem declarou que nunca estudou começa pela Seção 1, em ordem;
+       depois das primeiras, as novas se intercalam entre as seções. */
+    const sequencial = st.cfg.nivel==="nunca" && Object.keys(st.card).length<10;
+    fila=(sequencial?naoVistas:intercalar(shuffle(naoVistas))).slice(0,limite||blocoQ());
+  }
   else if(modo==="fracas") fila=intercalar(Object.keys(st.card).map(Number).sort((a,b)=>st.card[a].box-st.card[b].box||st.card[a].due-st.card[b].due).slice(0,10));
-  else { modo="revisao"; fila=intercalar(pendentes().slice(0,SESS)); }
-  st.tr={fila, pos:0, cur:null, ok:0, ch:0, tot:0, pts:0, xp:0, modo};
-  tmp=[]; salvar(); render();
+  else { modo="revisao"; fila=pendentes().slice(0,cap); }
+  if(!fila.length){ msg="Nada para treinar aqui agora."; render(); return false; }
+  st.tr={fila, pos:0, cur:null, ok:0, ch:0, tot:0, pts:0, xp:0, modo, base:fila.length, rep:0, encerrado:false};
+  tmp=[]; msg=""; salvar(); render(); return true;
 }
 function treino(){
   diaNovo();
@@ -247,18 +344,23 @@ function treino(){
   if(!tr || tr.pos>=tr.fila.length){
     diaNovo();
     const dev=pendentes().length, naoVistas=Q.filter((_,i)=>!st.card[i]).length;
-    const meta=metaQ(), feitas=st.day.n, metaOk=meta>0&&feitas>=meta;
+    const meta=metaQ(), feitas=metaFeitas(), metaOk=meta>0&&feitas>=meta;
     const prox=Object.values(st.card).filter(c=>c.due>Date.now()).sort((a,b)=>a.due-b.due)[0];
     const vistas=Q.length-naoVistas;
     let h=`<div class="card">`;
-    h+= tr && tr.tot ? `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok+tr.ch} acertos. <b>+${tr.xp||0} XP</b> nesta sessão.</p>` : `<h2>Treino de hoje</h2>`;
-    h+=`<p class="note">${dev} ${dev===1?"revisão vencida":"revisões vencidas"} · ${naoVistas} ${naoVistas===1?"questão não vista":"questões não vistas"}${meta?` · meta de ${meta} novas hoje (${Math.min(feitas,meta)} de ${meta})`:" · ritmo livre, sem meta"}</p>`;
+    h+= tr && tr.tot ? (tr.encerrado
+      ? `<h2>Treino encerrado</h2><p>Você parou em ${tr.tot} de ${tr.base||tr.fila.length} questões. ${tr.ok+tr.ch} acertos, <b>+${tr.xp||0} XP</b>. Retomar depois é normal.</p>`
+      : `<h2>Treino concluído</h2><p>${tr.tot} respostas, ${tr.ok+tr.ch} acertos. <b>+${tr.xp||0} XP</b> nesta sessão.</p>`) : `<h2>Treino de hoje</h2>`;
+    if(dev>SESS) h+=`<p><b>${dev} revisões vencidas</b> ≈ ${Math.ceil(dev/SESS)} sessões de ${SESS}. Hoje, as ${SESS} mais críticas; o resto entra nos próximos dias, sem culpa e sem perder o espaçamento.</p>`;
+    h+=`<p class="note">${dev} ${dev===1?"revisão vencida":"revisões vencidas"} · ${naoVistas} ${naoVistas===1?"questão não vista":"questões não vistas"}${meta?` · meta de ${meta} hoje (${Math.min(feitas,meta)} de ${meta}${st.day.cred?`, com crédito de revisão`:""})`:" · ritmo livre, sem meta"}</p>`;
     if(metaOk && naoVistas) h+=`<p><b>Meta de hoje cumprida.</b> Quer continuar aprendendo?</p>`;
     else if(!dev && !naoVistas) h+=`<p>Você já viu todas as questões.${prox?` A próxima revisão vence ${quando(prox.due)}.`:""}</p>`;
     else if(!dev && prox && metaOk) h+=`<p class="note">A próxima revisão vence ${quando(prox.due)}.</p>`;
     if(feitas>=40) h+=`<p class="note">Você já fez ${feitas} questões novas hoje. Pausa também consolida; continuar é escolha sua.</p>`;
     const botoes=[];
-    if(dev) botoes.push(`<button class="btn" id="iniRev">Revisar vencidas${dev>SESS?` (primeiras ${SESS})`:""}</button>`);
+    if(dev) botoes.push(`<button class="btn" id="iniRev">Revisar vencidas${dev>SESS?` (${SESS} mais críticas)`:""}</button>`);
+    if(dev>10) botoes.push(`<button class="btn g" id="iniRev10">Sessão curta (10)</button>`);
+    if(dev>5 && dev<=10) botoes.push(`<button class="btn g" id="iniRev5">Sessão curta (5)</button>`);
     if(naoVistas) botoes.push(`<button class="btn${dev?" g":""}" id="iniNovas">${metaOk?`Continuar aprendendo (+${Math.min(blocoQ(),naoVistas)} novas)`:meta?`Aprender questões novas (faltam ${Math.min(meta-feitas,naoVistas)} da meta)`:"Aprender questões novas"}</button>`);
     if(vistas) botoes.push(`<button class="btn g" id="iniFracas">Reforçar as mais fracas</button>`);
     botoes.push(`<button class="btn g" id="iniProva">Simular a prova</button>`);
@@ -267,31 +369,40 @@ function treino(){
     el.innerHTML=h+(msg?`<p class="note" role="status">${msg}</p>`:"")+`</div>`;
     const liga=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
     liga("iniRev",()=>iniciarTreino("revisao"));
+    liga("iniRev10",()=>iniciarTreino("revisao",null,10));
+    liga("iniRev5",()=>iniciarTreino("revisao",null,5));
     liga("iniNovas",()=>iniciarTreino("novas"));
     liga("iniFracas",()=>iniciarTreino("fracas"));
     liga("iniProva",()=>{ msg=""; aba("x"); window.scrollTo(0,0); });
     return;
   }
   const i=tr.fila[tr.pos], a=tr.cur;
-  el.innerHTML=`<div class="card"><div class="qtopo"><span class="note">${tr.pos+1} de ${tr.fila.length} · ${esc(T[i])}</span><button class="btn g sm fechar" id="fimTr" aria-label="Encerrar treino">✕</button></div>
+  const reps=tr.fila.length-(tr.base||tr.fila.length);
+  el.innerHTML=`<div class="card">${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}<div class="qtopo"><span class="note">${Math.min(tr.pos+1,tr.base||tr.fila.length)} de ${tr.base||tr.fila.length}${reps>0?` · +${reps} ${reps===1?"repetição":"repetições"} (não contam na meta)`:""} · ${esc(T[i])}</span><span><button class="btn g sm" id="pausaTr">Pausar</button> <button class="btn g sm" id="fimTr">Encerrar</button></span></div>
     <div class="bar"><i style="width:${Math.round(tr.pos/tr.fila.length*100)}%"></i></div>
     ${questaoHTML(i,a,a?a.sel:tmp)}
     ${a&&!aguardandoMotivo(a)?`<div class="row"><span></span><button class="btn" id="proxTr">Próxima →</button></div>`:""}</div>`;
   ligarQuestao(i, conf=>{
     if(tr.cur) return;
     const xpAntes=st.xp;
-    const r=registrar(i,tmp,conf); tr.cur=r; tr.tot++; tr.pts=(tr.pts||0)+r.pts; tr.xp=(tr.xp||0)+(st.xp-xpAntes);
-    if(r.ok && conf!==2) tr.ok++;
-    if(r.ok && conf===2) tr.ch++;
-    if(!r.ok || conf===2){ const depois=tr.fila.slice(tr.pos+1).filter(x=>x===i).length; if(depois<2) tr.fila.splice(Math.min(tr.pos+4,tr.fila.length),0,i); }
+    const repetida=tr.fila.slice(0,tr.pos).includes(i);
+    const r=registrar(i,tmp,conf,{repetida}); tr.cur=r; if(!repetida) tr.tot++; tr.pts=(tr.pts||0)+r.pts; tr.xp=(tr.xp||0)+(st.xp-xpAntes);
+    if(!repetida && r.ok && conf!==2) tr.ok++;
+    if(!repetida && r.ok && conf===2) tr.ch++;
+    if(!r.ok || conf===2){ const depois=tr.fila.slice(tr.pos+1).filter(x=>x===i).length;
+      if(depois<2){ tr.fila.splice(Math.min(tr.pos+4,tr.fila.length),0,i); tr.rep=(tr.rep||0)+1; st.ord[i]=shuffle([...Q[i].o.keys()]); } }
     tmp=[]; salvar(); render();
   }, a);
   const p=$("proxTr"); if(p) p.onclick=()=>{ tr.pos++; tr.cur=null; tmp=[]; salvar(); render(); window.scrollTo(0,0); };
-  $("fimTr").onclick=()=>{ tr.pos=tr.fila.length; tr.cur=null; tmp=[]; salvar(); render(); };
+  $("pausaTr").onclick=()=>{ tmp=[]; msg="Treino pausado. Continue de onde parou quando voltar."; salvar(); aba("i"); window.scrollTo(0,0); };
+  $("fimTr").onclick=()=>{ const b=$("fimTr");
+    if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Encerrar mesmo?"; return; }
+    tr.encerrado=true; tr.pos=tr.fila.length; tr.cur=null; tmp=[]; salvar(); render(); };
 }
 
 /* ---------- Modo prova ---------- */
 function iniciarProva(tipo){
+  if(st.pv && !st.pv.fim && !podeSubstituir("prova","uma prova")) return;
   const P=PROVAS[tipo]; let ids=[];
   for(const s in P.n) ids=ids.concat(shuffle(Q.map((_,i)=>i).filter(i=>Q[i].s==+s)).slice(0,P.n[s]));
   ids=shuffle(ids); ids.forEach(i=>{ st.ord[i]=shuffle([...Q[i].o.keys()]); });
@@ -301,8 +412,15 @@ function iniciarProva(tipo){
 function entregar(porTempo){
   const pv=st.pv; if(!pv || pv.fim) return;
   const sec={}; let ok=0;
-  pv.ids.forEach(i=>{ const s=Q[i].s, sel=pv.sel[i]||[], c=acertou(i,sel); sec[s]=sec[s]||[0,0]; sec[s][1]++; if(c){ sec[s][0]++; ok++; }
+  pv.ids.forEach(i=>{ const s=Q[i].s, sel=pv.sel[i]||[], c=acertou(i,sel); sec[s]=sec[s]||[0,0]; sec[s][1]++;
+    if(c){ sec[s][0]++; ok++;
+      /* Acerto na prova conta: questão nunca vista entra na revisão espaçada
+         com caixa inicial e vencimento próximo, sem fingir domínio. */
+      if(!st.card[i]){ st.card[i]={box:1,due:Date.now()+DIA,n:1,ch:0,er:0}; creditarMeta(0.5); }
+      if(sel.length===Q[i].k && !st.ans[i]) st.ans[i]={sel:[...sel],ok:true,conf:null,pts:0,pratica:false,rep:false};
+    }
     else { const k=st.card[i]||{box:0,due:0,n:0,ch:0,er:0}; k.box=0; k.due=Date.now(); k.er++; k.n++; st.card[i]=k; } });
+  tocaSequencia();
   const pct=Math.round(ok/pv.ids.length*100);
   pv.fim={t:Date.now(), ok, pct, sec, tempo:Math.min(Date.now()-pv.ini, pv.dur), porTempo:!!porTempo}; anunciar(`Prova entregue. ${ok} de ${pv.ids.length} certas, ${pct} por cento.`);
   st.ph.push({t:Date.now(), tipo:pv.tipo, n:pv.ids.length, ok, pct, sec}); st.ph=st.ph.slice(-20);
@@ -318,7 +436,8 @@ function prova(){
       <div class="prontidao"><span>Domínio geral</span><b>${dg}%</b></div><div class="tr"><i style="width:${dg}%"></i></div>
       <p class="note">${dg<100&&fraca&&Object.keys(st.card).length>=20?`Ponto mais fraco: ${esc(fraca.n)}. `:""}Isso não bloqueia a prova; serve para você saber o que esperar.</p>
       <fieldset class="fmts"><legend class="pq">Formato</legend>${Object.entries(PROVAS).map(([k,P])=>`<label class="fmt-op"><input type="radio" name="fmtPv" value="${k}" ${k===fmt?"checked":""}><span><b>${P.nome}</b><small>${Object.values(P.n).reduce((x,y)=>x+y,0)} questões · ${P.min} min${k==="c"?" · pesos do exame":" · para sentir o formato"}</small></span></label>`).join("")}</fieldset>
-      <ul class="regras"><li>Sem gabarito até entregar</li><li>Dá para marcar questões e revisar antes de entregar</li><li>As erradas entram no seu treino depois</li><li>O Google não divulga nota de corte</li></ul>
+      <ul class="regras"><li>Sem gabarito até entregar</li><li>Dá para marcar questões e revisar antes de entregar</li><li>As erradas entram no seu treino depois, e os acertos contam na revisão</li><li><b>O relógio continua se você fechar o app; não há pausa.</b> Escolha um momento sem interrupção.</li><li>O Google não divulga nota de corte</li></ul>
+      ${fmt==="c"&&dg<40?`<p class="note">Com o domínio atual, a prova rápida costuma render mais: sente o formato em ${PROVAS.r.min} min e sobra tempo para treinar as erradas. A completa continua liberada.</p>`:""}
       <div class="row"><button class="btn" data-pv="${fmt}">Começar prova ${PROVAS[fmt].nome.toLowerCase()}</button></div>
       ${hist.length?`<h3>Últimas provas</h3>${hist.map(h=>`<p>${new Date(h.t).toLocaleDateString("pt-BR")} · ${PROVAS[h.tipo]?PROVAS[h.tipo].nome:""}: <b>${h.pct}%</b> (${h.ok} de ${h.n})</p>`).join("")}`:`<p class="note">Nenhuma prova feita ainda.</p>`}</div>`;
     el.querySelectorAll("[name=fmtPv]").forEach(r=>r.onchange=()=>{ provaFmt=r.value; render(); });
@@ -331,7 +450,7 @@ function prova(){
   const i=pv.ids[pv.pos], q=Q[i], sel=pv.sel[i]||[], ms=q.k===2;
   const resp=pv.ids.filter(j=>(pv.sel[j]||[]).length===Q[j].k).length;
   el.innerHTML=`<div class="card">
-    <div class="row" style="margin:0 0 6px"><span class="note">Questão ${pv.pos+1} de ${pv.ids.length} · ${resp} respondidas</span><span class="tempo" id="tempo">${mmss(resta)}</span></div>
+    <div class="row" style="margin:0 0 6px"><span class="note">Questão ${pv.pos+1} de ${pv.ids.length} · ${resp} respondidas</span><span class="tempo" id="tempo" role="timer" aria-label="Tempo restante da prova">${mmss(resta)}</span></div>
     <div class="bar"><i style="width:${Math.round(resp/pv.ids.length*100)}%"></i></div>
     <details><summary>Ver todas as questões da prova</summary><div class="grid">${pv.ids.map((j,k)=>`<button data-k="${k}" class="${(pv.sel[j]||[]).length===Q[j].k?"fe":""} ${pv.mark[j]?"mk":""} ${k===pv.pos?"cur":""}" aria-label="Questão ${k+1}">${k+1}</button>`).join("")}</div><p class="note"><span class="lg y"></span>respondida <span class="lg m"></span>marcada para revisar</p></details>
     <div class="meta"><span class="chip">${ms?"Escolha DUAS":"Escolha UMA"}</span></div>
@@ -343,7 +462,7 @@ function prova(){
       <button class="btn" id="pProx" ${pv.pos===pv.ids.length-1?"disabled":""}>Próxima →</button>
     </div></div>
     <div class="card"><div class="row" style="margin-top:0"><span class="note">${pv.ids.length-resp} sem resposta · ${Object.keys(pv.mark).length} marcadas</span>
-      <button class="btn ${entArm?"w":""}" id="pEnt">${entArm?"Toque de novo para entregar":"Entregar prova"}</button>
+      <button class="btn ${entArm?"w":""}" id="pEnt">${entArm?`Entregar mesmo assim? ${pv.ids.length-resp} sem resposta, ${Object.keys(pv.mark).length} marcadas`:"Entregar prova"}</button>
       <button class="btn g sm" id="pAband">Abandonar</button></div></div>`;
   el.querySelectorAll("[data-po]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.po; let s=pv.sel[i]||[];
     if(ms) s = s.includes(o)? s.filter(x=>x!==o) : (s.length<2?[...s,o]:s); else s=[o];
@@ -354,7 +473,10 @@ function prova(){
   $("pMark").onclick=()=>{ if(pv.mark[i]) delete pv.mark[i]; else pv.mark[i]=true; salvar(); render(); };
   $("pEnt").onclick=()=>{ if(!entArm){ entArm=true; render(); return; } entregar(false); };
   $("pAband").onclick=()=>{ const b=$("pAband"); if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Toque de novo para abandonar sem nota"; b.classList.add("w"); return; } st.pv=null; salvar(); render(); };
-  relogio=setInterval(()=>{ const r=pv.dur-(Date.now()-pv.ini); const e=$("tempo"); if(e) e.textContent=mmss(r); if(r<=0){ clearInterval(relogio); entregar(true); } },1000);
+  let avisou5=false;
+  relogio=setInterval(()=>{ const r=pv.dur-(Date.now()-pv.ini); const e=$("tempo"); if(e) e.textContent=mmss(r);
+    if(r<=5*MIN && r>0 && !avisou5){ avisou5=true; anunciar("Faltam 5 minutos de prova."); }
+    if(r<=0){ clearInterval(relogio); entregar(true); } },1000);
 }
 function termoDe(i,o){ const n=typeof TQ!=="undefined"&&TQ[i]?TQ[i][o]:0; return n&&TD[n]?[n,TD[n]]:null; }
 const palavras = t => new Set(normTxt(t).replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>3));
@@ -382,11 +504,15 @@ function resultadoProva(el, pv){
     <div class="big"><span>${f.pct}%</span></div><p>${f.ok} de ${pv.ids.length} certas em ${mmss(f.tempo)} min.</p>`;
   for(const s in S){ const v=f.sec[s]; if(!v) continue; const p=Math.round(v[0]/v[1]*100);
     h+=`<div class="rs"><span>Seção ${s}: ${S[s]}</span><span>${v[0]}/${v[1]}</span><div class="tr"><i style="width:${p}%"></i></div></div>`; }
-  h+=`<p class="note">${err.length} erradas foram para a fila do Treino do dia.</p>
-    <div class="row"><button class="btn" id="novaPv">Nova prova</button><button class="btn g" id="verT">${verTodas?"Mostrar só as erradas":"Mostrar todas as questões"}</button></div></div>`;
+  const fracaSec=Object.entries(f.sec).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])[0];
+  const anterior=st.ph.filter(h2=>h2.tipo===pv.tipo && h2.t<f.t).slice(-1)[0];
+  h+=`<p class="note">${err.length} erradas foram para a fila do Treino do dia. Os acertos contam na revisão espaçada.</p>
+    ${fracaSec?`<p>Próximo bloco sugerido: <b>Seção ${fracaSec[0]}: ${esc(S[fracaSec[0]])}</b> (${fracaSec[1][0]} de ${fracaSec[1][1]}).${anterior?` Na prova ${PROVAS[pv.tipo].nome.toLowerCase()} anterior foram ${anterior.pct}%; agora, ${f.pct}%.`:""} Sem nota de corte divulgada, prontidão é tendência e seção fraca subindo, não um número único.</p>`:""}
+    <div class="row">${err.length?`<button class="btn" id="treinaErr">Treinar as erradas agora</button>`:""}<button class="btn g" id="novaPv">Nova prova</button><button class="btn g" id="verT">${verTodas?"Mostrar só as erradas":"Mostrar todas as questões"}</button></div></div>`;
   h+=lista.map(i=>revisaoHTML(i, pv.sel[i]||[])).join("");
   el.innerHTML=h;
   $("novaPv").onclick=()=>{ st.pv=null; salvar(); render(); };
+  const te=$("treinaErr"); if(te) te.onclick=()=>{ if(iniciarTreino("topico", err)) { aba("t"); window.scrollTo(0,0); } };
   $("verT").onclick=()=>{ verTodas=!verTodas; render(); };
 }
 
@@ -435,6 +561,8 @@ function todas(){
 
 /* ---------- Pares de serviços parecidos ---------- */
 function iniciarDuelo(ids){
+  if(st.dq && !st.dq.encerrado && st.dq.pos<st.dq.fila.length && st.dq.pos>0 &&
+     !podeSubstituir("duelo",`uma rodada de pares (${st.dq.pos+1} de ${st.dq.fila.length})`)) return false;
   let itens=[];
   if(ids){ D.filter(d=>ids.includes(d.id)).forEach(d=>d.p.forEach((_,k)=>itens.push([d.id,k]))); itens=shuffle(itens); }
   else {
@@ -442,7 +570,7 @@ function iniciarDuelo(ids){
     [...D].sort((a,b)=>taxa(a)-taxa(b)).slice(0,6).forEach(d=>shuffle(d.p.map((_,k)=>k)).slice(0,2).forEach(k=>itens.push([d.id,k])));
     itens=shuffle(itens).slice(0,10);
   }
-  st.dq={fila:itens, pos:0, cur:null, ok:0, tot:0}; salvar();
+  st.dq={fila:itens, pos:0, cur:null, ok:0, tot:0, encerrado:false}; msg=""; salvar(); return true;
 }
 function duelos(){
   const el=$("vd"), dq=st.dq;
@@ -450,27 +578,27 @@ function duelos(){
   const taxa=d=>{const s=st.du[d.id]; return s&&s.t?Math.round(s.c/s.t*100):null;};
   const listaPares=()=>{
     const t=normTxt(buscaPares.trim());
-    const pares=D.filter(d=>!t||normTxt(d.a+" "+d.b+" "+d.r).includes(t));
+    const pares=D.filter(d=>!t||buscaCasa(d.a+" "+d.b+" "+d.r, buscaPares));
     if(!pares.length) return `<div class="vazio"><p>Nenhum par encontrado para «${esc(buscaPares)}».</p><button class="btn g sm" id="paresLimpar">Limpar busca</button></div>`;
     return pares.map(d=>{const t2=taxa(d);return `<button class="lin" data-par="${d.id}" aria-label="Treinar: ${esc(d.a)} × ${esc(d.b)}"><span><span class="par"><b>${d.a}</b><i>vs</i><b>${d.b}</b></span><small>${t2===null?"Ainda não treinado":`${t2}% de acerto em ${st.du[d.id].t}`}</small></span><span class="seta" aria-hidden="true">›</span></button>`;}).join("");
   };
-  el.innerHTML=`<div class="card">${dq&&dq.tot?`<p class="note">Rodada concluída: ${dq.ok} de ${dq.tot}.</p>`:""}<h2>Pares parecidos</h2>
+  el.innerHTML=`<div class="card">${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}${dq&&dq.tot?`<p class="note">${dq.encerrado?"Rodada encerrada":"Rodada concluída"}: ${dq.ok} de ${dq.tot}.</p>`:""}<h2>Pares parecidos</h2>
       <p class="note">A prova coloca lado a lado serviços parecidos. Escolha entre os dois e veja a regra que os separa.</p>
       <div class="row" style="margin-top:8px"><button class="btn" id="rap">Rodada com os pares mais fracos</button></div>
       <div class="busca-linha" style="margin-top:14px"><input type="search" id="buscaPares" placeholder="Buscar par: BigQuery, Cloud SQL…" aria-label="Buscar par de serviços" value="${esc(buscaPares)}"><button class="btn g sm" id="paresLimparTopo" ${buscaPares?"":"hidden"}>Limpar busca</button></div>
       <div id="listaPares" class="lista">${listaPares()}</div></div>`;
   const ligarPares=()=>{
-    el.querySelectorAll("[data-par]").forEach(b=>b.onclick=()=>{ iniciarDuelo([b.dataset.par]); render(); });
+    el.querySelectorAll("[data-par]").forEach(b=>b.onclick=()=>{ if(iniciarDuelo([b.dataset.par])) render(); });
     const lc=$("paresLimpar"); if(lc) lc.onclick=()=>{ buscaPares=""; render(); };
   };
   ligarPares();
   $("buscaPares").addEventListener("input",e=>{ buscaPares=e.target.value; $("listaPares").innerHTML=listaPares(); $("paresLimparTopo").hidden=!buscaPares; ligarPares(); });
   $("paresLimparTopo").onclick=()=>{ buscaPares=""; render(); };
-  $("rap").onclick=()=>{ iniciarDuelo(null); render(); };
+  $("rap").onclick=()=>{ if(iniciarDuelo(null)) render(); };
 }
 function jogarPares(el, dq){
   const [id,k]=dq.fila[dq.pos], d=D.find(x=>x.id===id), [txt,cor]=d.p[k], cur=dq.cur;
-  el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Situação ${dq.pos+1} de ${dq.fila.length}</span><button class="btn g sm" id="fimDu">Encerrar</button></div>
+  el.innerHTML=`<div class="card"><div class="row" style="margin:0 0 6px"><span class="note">Situação ${dq.pos+1} de ${dq.fila.length}</span><span><button class="btn g sm" id="pausaDu">Pausar</button> <button class="btn g sm" id="fimDu">Encerrar</button></span></div>
     <div class="bar"><i style="width:${Math.round(dq.pos/dq.fila.length*100)}%"></i></div>
     <p class="note" style="margin:0">Qual dos dois?</p><div class="q">${txt}</div>
     <div class="duo">${[d.a,d.b].map((n,j)=>`<button class="op ${cur?(j===cor?"ok":(cur.pick===j?"no":"")):""}" data-p="${j}" ${cur?"disabled":""}><span>${n}</span></button>`).join("")}</div>
@@ -478,11 +606,15 @@ function jogarPares(el, dq){
   el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
     const j=+b.dataset.p, ok=j===cor; dq.cur={pick:j,ok}; dq.tot++; if(ok) dq.ok++; anunciar(ok?"Certo.":`Errado. A resposta é ${cor?d.b:d.a}.`);
     const s=st.du[id]||{c:0,t:0}; s.t++; if(ok) s.c++; st.du[id]=s;
-    if(!ok) dq.fila.splice(Math.min(dq.pos+3,dq.fila.length),0,[id,k]);
+    if(!ok && dq.fila.slice(dq.pos+1).filter(par=>par[0]===id&&par[1]===k).length<2)
+      dq.fila.splice(Math.min(dq.pos+3,dq.fila.length),0,[id,k]);
     salvar(); render();
   });
   const p=$("proxDu"); if(p) p.onclick=()=>{ dq.pos++; dq.cur=null; salvar(); render(); };
-  $("fimDu").onclick=()=>{ dq.pos=dq.fila.length; dq.cur=null; salvar(); render(); };
+  $("pausaDu").onclick=()=>{ msg="Rodada de pares pausada. Continue de onde parou quando voltar."; salvar(); aba("s"); window.scrollTo(0,0); };
+  $("fimDu").onclick=()=>{ const b=$("fimDu");
+    if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Encerrar mesmo?"; return; }
+    dq.encerrado=true; dq.pos=dq.fila.length; dq.cur=null; salvar(); render(); };
 }
 
 /* ---------- Missões ---------- */
@@ -494,13 +626,13 @@ function missoes(){
     const proxima=M.find(m=>!feita(m));
     el.innerHTML=`<div class="card"><h2>Missões</h2><p class="note">Casos de empresas fictícias, com decisões de negócio. ${feitas} de ${M.length} concluídas.</p></div>`+
     M.map(m=>{ const s2=st.mi[m.id]; const fim=s2&&s2.pos>=m.p.length, prox=proxima&&m.id===proxima.id;
-      const estado=feita(m)?"Concluída":prox?"Próxima":(s2&&s2.pos>0&&!s2.falhou?"Em andamento":"A fazer");
-      const rot=s2&&s2.pos>0&&!fim&&!s2.falhou?"Continuar":(feita(m)?"Refazer":"Começar");
+      const estado=s2&&s2.falhou?"Interrompida":feita(m)?"Concluída":prox?"Próxima":(s2&&s2.pos>0?"Em andamento":"A fazer");
+      const rot=s2&&s2.falhou?"Ver onde desandou":s2&&s2.pos>0&&!fim?"Continuar":(feita(m)?"Refazer":"Começar");
       return `<div class="card ${prox?"missao-prox":""}"><div class="mhead">${logo(m.id)}<h3>${m.nome}</h3><span class="chip">${estado}</span></div><p>${m.intro}</p>
       <p class="note">${m.p.length} decisões${m.vidas?` · ${m.vidas} erros tolerados`:""}${s2&&s2.fins?` · melhor resultado: ${s2.best} de ${m.p.length}`:""}</p>
       <div class="row"><button class="btn${prox?"":" g"}" data-mi="${m.id}" aria-label="${rot}: ${esc(m.nome)}">${rot}</button></div></div>`; }).join("");
   el.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mi, m=M.find(x=>x.id===id), s2=st.mi[id];
-      if(!s2 || s2.pos>=m.p.length || s2.falhou) st.mi[id]={pos:0, resp:[], ord:m.p.map(p2=>shuffle([...p2.o.keys()])), fins:s2?s2.fins:0, best:s2?s2.best:0, vidas:m.vidas||0, falhou:false};
+      if(!s2 || s2.pos>=m.p.length) st.mi[id]={pos:0, resp:[], ord:m.p.map(p2=>shuffle([...p2.o.keys()])), fins:s2?s2.fins:0, best:s2?s2.best:0, vidas:m.vidas||0, falhou:false};
       st.mc=id; salvar(); render(); window.scrollTo(0,0); });
     return;
   }
@@ -535,7 +667,7 @@ function missoes(){
   el.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ const o=+b.dataset.mo; s.resp[s.pos]=o; anunciar(o===0?"Boa decisão.":"Decisão errada."); if(o!==0 && m.vidas){ s.vidas--; } salvar(); render(); });
   const nx=$("miProx"); if(nx) nx.onclick=()=>{
     if(m.vidas && s.vidas<=0){ s.falhou=true; salvar(); render(); window.scrollTo(0,0); return; }
-    s.pos++; if(s.pos>=m.p.length){ if(!s.fins) st.xp+=100; s.fins++; s.best=Math.max(s.best, s.resp.filter(x=>x===0).length); } salvar(); render(); window.scrollTo(0,0); };
+    s.pos++; if(s.pos>=m.p.length){ if(!s.fins) st.xp+=100; s.fins++; s.best=Math.max(s.best, s.resp.filter(x=>x===0).length); tocaSequencia(); creditarMeta(1); } salvar(); render(); window.scrollTo(0,0); };
   $("miSair").onclick=()=>{ st.mc=null; salvar(); render(); };
 }
 
@@ -590,7 +722,7 @@ function topicos(){
     const html=Object.keys(S).map(sec=>{
       const qs=Q.map((_,i)=>i).filter(i=>Q[i].s==+sec), d=qs.filter(i=>cs[i]&&cs[i].box>=3).length;
       const temas=[...new Set(qs.map(i=>T[i]))]
-        .filter(t=>!busca||normTxt(t+" "+S[sec]+" "+qs.filter(i=>T[i]===t).map(i=>Q[i].q+" "+Q[i].o.map(o=>o[0]).join(" ")).join(" ")).includes(busca))
+        .filter(t=>!busca||buscaCasa(t+" "+S[sec]+" "+qs.filter(i=>T[i]===t).map(i=>Q[i].q+" "+Q[i].o.map(o=>o[0]).join(" ")).join(" "), buscaTemas))
         .map(t=>{ const ti=qs.filter(i=>T[i]===t), td=ti.filter(i=>cs[i]&&cs[i].box>=3).length, ta=ti.filter(i=>cs[i]&&cs[i].box<3).length;
           const naoVistas=ti.length-td-ta;
           const fraqueza=1-(td+ta*0.5)/ti.length;
@@ -610,7 +742,7 @@ function topicos(){
     <div class="busca-linha"><input type="search" id="buscaTemas" placeholder="Buscar tópico: BigQuery, segurança…" aria-label="Buscar tópico" value="${esc(buscaTemas)}"><button class="btn g sm" id="temasLimparTopo" ${buscaTemas?"":"hidden"}>Limpar busca</button></div>
     <div id="secoesProgresso">${secoesHTML()}</div></div>`;
   const ligarTemas=()=>{
-    $("vo").querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tema; iniciarTreino("topico", Q.map((_,i)=>i).filter(i=>T[i]===t)); aba("t"); window.scrollTo(0,0); });
+    $("vo").querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tema; if(iniciarTreino("topico", Q.map((_,i)=>i).filter(i=>T[i]===t))){ aba("t"); window.scrollTo(0,0); } });
     const lc=$("temasLimpar"); if(lc) lc.onclick=()=>{ buscaTemas=""; render(); };
   };
   ligarTemas();
@@ -619,13 +751,49 @@ function topicos(){
 }
 
 /* ---------- Copiar, colar, recomeçar ---------- */
+/* Mesclar dois aparelhos sem apagar nenhum: fica o cartão mais avançado,
+   o erro com certeza não some, e sessões em andamento deste aparelho ficam. */
+function mesclar(a, b){
+  const n=limpar(JSON.parse(JSON.stringify(b)))||novo();
+  const melhorCartao=(x,y)=>{ if(!x) return y; if(!y) return x;
+    if(x.n!==y.n) return x.n>y.n?x:y; if(x.box!==y.box) return x.box>y.box?x:y;
+    return x.due<=y.due?x:y; };
+  for(const k in a.card) n.card[k]=melhorCartao(a.card[k], n.card[k]);
+  for(const k in a.fc) n.fc[k]=melhorCartao(a.fc[k], n.fc[k]);
+  for(const k in a.ans){ const x=a.ans[k], y=n.ans[k];
+    if(!y || (!x.ok&&x.conf===0 && (y.ok||y.conf!==0))) n.ans[k]=x; }
+  for(const k in a.ord) if(!n.ord[k]) n.ord[k]=a.ord[k];
+  n.xp=Math.max(a.xp,b.xp); n.pts=Math.max(a.pts,b.pts);
+  for(const k of [0,1,2]) if(a.cal[k].t>n.cal[k].t) n.cal[k]={...a.cal[k]};
+  n.sq={n:(a.sq.last>b.sq.last?a.sq.n:b.sq.n), best:Math.max(a.sq.best,b.sq.best), last:a.sq.last>b.sq.last?a.sq.last:b.sq.last};
+  const hist=new Map(); [...a.ph,...b.ph].forEach(h=>hist.set(h.t+"-"+h.tipo,h));
+  n.ph=[...hist.values()].sort((x,y)=>x.t-y.t).slice(-20);
+  for(const k in a.mi){ const x=a.mi[k], y=n.mi[k];
+    if(!y || x.fins>y.fins || (x.fins===y.fins&&x.pos>y.pos)) n.mi[k]={...x, fins:Math.max(x.fins,y?y.fins:0), best:Math.max(x.best,y?y.best:0)}; }
+  for(const k in a.du){ const x=a.du[k], y=n.du[k]; if(!y||x.t>y.t) n.du[k]={...x}; }
+  if(a.day.d===hoje() && n.day.d===hoje()){ n.day.n=Math.max(a.day.n,n.day.n); n.day.cred=Math.max(a.day.cred||0,n.day.cred||0); }
+  else if(a.day.d===hoje()) n.day={...a.day};
+  if(a.fcDay.d===hoje() && n.fcDay.d===hoje()) n.fcDay.n=Math.max(a.fcDay.n,n.fcDay.n);
+  else if(a.fcDay.d===hoje()) n.fcDay={...a.fcDay};
+  if(a.tr && !a.tr.encerrado && a.tr.pos<a.tr.fila.length) n.tr=a.tr;
+  if(a.dq && !a.dq.encerrado && a.dq.pos<a.dq.fila.length) n.dq=a.dq;
+  if(a.pv && !a.pv.fim) n.pv=a.pv;
+  if(a.fcs && !a.fcs.encerrado && a.fcs.pos<a.fcs.fila.length) n.fcs=a.fcs;
+  if(!n.cfg.onb && a.cfg.onb) n.cfg={...a.cfg};
+  n.backupEm=[a.backupEm,b.backupEm].filter(Boolean).sort().slice(-1)[0]||"";
+  return n;
+}
 function dadosHTML(){
   return `<div class="card"><h3>Progresso e dados</h3>
-    <p class="note">Copie o progresso para levar a outro aparelho, cole um progresso copiado ou apague tudo e recomece.</p>
+    <p class="note">Copie ou baixe o progresso para levar a outro aparelho, cole um progresso copiado ou apague tudo e recomece. ${st.backupEm?`Última cópia: ${st.backupEm.split("-").reverse().join("/")}.`:"Você ainda não fez uma cópia de segurança."} No iPhone, o app guarda um progresso separado do Safari: copie num, cole no outro e mescle.</p>
     <div class="row" style="margin-top:0">
     <button class="btn g sm" id="copiar">Copiar progresso</button>
-    <button class="btn g sm" id="abrirImp">Colar progresso</button></div>
-    <div id="imp" class="hide" style="margin-top:10px"><textarea id="impT" placeholder="Cole aqui o texto copiado em outro aparelho" aria-label="Texto do progresso copiado"></textarea><div class="row"><button class="btn" id="impOk">Carregar progresso</button></div></div>
+    <button class="btn g sm" id="baixar">Baixar arquivo</button>
+    <button class="btn g sm" id="abrirImp">Colar progresso</button>
+    ${(()=>{ try{ return localStorage.getItem(KEY+"_antes_importar")?`<button class="btn g sm" id="desfazerImp">Desfazer última importação</button>`:""; }catch(e){ return ""; } })()}</div>
+    <div id="imp" class="hide" style="margin-top:10px"><textarea id="impT" placeholder="Cole aqui o texto copiado em outro aparelho" aria-label="Texto do progresso copiado"></textarea>
+    <div class="row"><button class="btn" id="impOk">Carregar progresso</button>
+    ${impPendente?`<button class="btn" id="impMesclar">Mesclar com meu progresso</button><button class="btn g" id="impSubstituir">Substituir o meu</button>`:""}</div></div>
     <div class="row"><button class="btn sm perigo" id="zera">${zeraArm?"Toque de novo para apagar tudo":"Recomeçar do zero"}</button></div>
     <p class="note" role="status">${msg||"Apagar remove respostas, flashcards, missões e XP deste navegador."}</p></div>`;
 }
@@ -635,27 +803,44 @@ function ligarFerramentas(){
   const on=(id,f)=>{const e=q(id); if(e) e.onclick=f;};
   const mv=q("mvOn"); if(mv) mv.onchange=()=>{ st.cfg.mv=mv.checked; salvar(); };
   const rs=q("ritmoSel"); if(rs) rs.onchange=()=>{ if(RITMOS[rs.value]){ st.cfg.ritmo=rs.value; salvar(); render(); } };
-  const pd=q("provaData"); if(pd) pd.onchange=()=>{ st.cfg.prova=/^\d{4}-\d{2}-\d{2}$/.test(pd.value)?pd.value:""; salvar(); render(); };
+  const pd=q("provaData"); if(pd) pd.onchange=()=>{ st.cfg.prova=dataValida(pd.value)?pd.value:"";
+    if(pd.value && !st.cfg.prova) msg="Essa data não existe no calendário; confira o dia e o mês."; salvar(); render(); };
   on("zera",()=>{ if(!zeraArm){ zeraArm=true; render(); return; }
     st=novo(); vista={}; tmp=[]; try{localStorage.removeItem(KEY); localStorage.removeItem(OLD);}catch(e){} zeraArm=false; msg="Progresso apagado."; render(); });
+  on("baixar",()=>{ st.backupEm=hoje(); salvar(); baixarTexto("progresso-cdl-"+hoje(), JSON.stringify(st));
+    msg="Arquivo do progresso baixado. Guarde-o ou leve ao outro aparelho."; render(); });
+  on("desfazerImp",()=>{ try{ const antes=validarImportacao(JSON.parse(localStorage.getItem(KEY+"_antes_importar")||"null"));
+      if(!antes){ msg="Não achei a cópia anterior à importação."; render(); return; }
+      st=antes; vista={}; for(const i in st.ans) vista[i]=st.ans[i]; fcs=st.fcs;
+      localStorage.removeItem(KEY+"_antes_importar"); salvarBloqueado=false; salvar();
+      msg="Importação desfeita: seu progresso anterior voltou."; render();
+    }catch(e){ msg="Não deu para desfazer a importação."; render(); } });
   on("copiar",async()=>{ const t=JSON.stringify(st);
-    try{ await navigator.clipboard.writeText(t); msg="Progresso copiado. No outro aparelho, use «Colar progresso»."; render(); }
+    try{ await navigator.clipboard.writeText(t); st.backupEm=hoje(); salvar(); msg="Progresso copiado. No outro aparelho, use «Colar progresso»."; render(); }
     catch(e){ msg="Não deu para copiar automaticamente. Copie o texto abaixo."; render(); const imp=document.querySelector(".view:not(.hide) #imp"); if(imp){ imp.classList.remove("hide"); const tx=imp.querySelector("textarea"); tx.value=t; tx.select(); } } });
   on("abrirImp",()=>{ const imp=q("imp"); if(imp) imp.classList.toggle("hide"); });
+  const aplicarImportacao=modo=>{
+    const n=impPendente; if(!n) return;
+    try{ localStorage.setItem(KEY+"_antes_importar", JSON.stringify(st)); }catch(e){}
+    impArm=false; impPendente=null;
+    st = modo==="mesclar" ? mesclar(st, n) : n;
+    vista={}; for(const i in st.ans) vista[i]=st.ans[i]; fcs=st.fcs;
+    salvarBloqueado=false; salvar();
+    msg=modo==="mesclar"?"Progressos mesclados, sem apagar nenhum dos dois. Se algo parecer errado, use «Desfazer última importação»."
+                         :"Progresso carregado. Se algo parecer errado, use «Desfazer última importação».";
+    render();
+  };
+  on("impMesclar",()=>aplicarImportacao("mesclar"));
+  on("impSubstituir",()=>aplicarImportacao("substituir"));
   on("impOk",()=>{ const texto=q("impT").value;
-    let n=(impArm&&impPendente)?impPendente:null;
-    if(!n){ try{ n=validarImportacao(JSON.parse(texto)); }catch(e){} }
+    let n=null; try{ n=validarImportacao(JSON.parse(texto)); }catch(e){}
     const reabrir=()=>{ const imp=document.querySelector(".view:not(.hide) #imp"); if(imp){ imp.classList.remove("hide"); const tx=imp.querySelector("textarea"); if(tx) tx.value=texto; } };
     if(!n){ impArm=false; impPendente=null; msg="Texto de progresso inválido: nada foi alterado. Cole o texto completo copiado em «Copiar progresso»."; render(); reabrir(); return; }
-    if(temProgresso(st) && !impArm){
-      impArm=true; impPendente=n;
-      msg=`Isso substitui seu progresso atual (${Object.keys(st.ans).length} respostas, ${st.xp} XP) pelo colado (${Object.keys(n.ans).length} respostas, ${n.xp||0} XP). Toque de novo em «Carregar progresso» para confirmar.`;
-      render(); reabrir();
-      const b=document.querySelector(".view:not(.hide) #impOk"); if(b) b.textContent="Confirmar e substituir meu progresso";
-      return;
-    }
-    impArm=false; impPendente=null; st=n; vista={}; for(const i in st.ans) vista[i]=st.ans[i];
-    salvar(); msg="Progresso carregado."; render(); });
+    if(!temProgresso(st)){ impPendente=n; aplicarImportacao("substituir"); return; }
+    impArm=true; impPendente=n;
+    msg=`Seu progresso atual: ${Object.keys(st.ans).length} respostas, ${st.xp} XP. Colado: ${Object.keys(n.ans).length} respostas, ${n.xp||0} XP. Mesclar junta os dois sem apagar; substituir troca um pelo outro. Guardo uma cópia do atual para desfazer.`;
+    render(); reabrir();
+  });
 }
 
 /* ---------- Glossário ---------- */
@@ -735,7 +920,7 @@ function glossario(){
   const termos=termosGlossario();
   $("gf").innerHTML=[0,...Object.keys(S).map(Number)].map(sec=>`<button class="chip ${filtro===sec?"y":""}" data-f="${sec}" style="min-height:44px;cursor:pointer" aria-pressed="${filtro===sec}">${sec?"Seção "+sec:"Todas"}</button>`).join("");
   $("gf").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ filtro=+b.dataset.f; glossario(); });
-  const it=termos.filter(g=>(!filtro||g[1]===filtro)&&(!t||normTxt(g[0]+" "+g[2]+" "+g[3]+" "+(g[4]||[]).join(" ")).includes(t)));
+  const it=termos.filter(g=>(!filtro||g[1]===filtro)&&(!t||buscaCasa(g[0]+" "+g[2]+" "+g[3]+" "+(g[4]||[]).join(" "), $("busca").value)));
   if(!it.length){
     $("gl").innerHTML=`<p class="note">0 de ${termos.length} termos</p><div class="vazio"><p>Nenhum termo encontrado para «${esc($("busca").value.trim())}»${filtro?` na seção ${filtro}`:""}. Confira a grafia ou limpe a busca para ver o glossário inteiro.</p><button class="btn g sm" id="glLimpar">Limpar busca</button></div>`;
     $("glLimpar").onclick=()=>{ $("busca").value=""; filtro=0; glossario(); $("busca").focus(); };
@@ -760,32 +945,41 @@ const FC_SECOES = {...S, 7:"Qual produto para qual caso"};
 const fcDoFiltro = () => FC.filter(c=>!fcSec||c.s===fcSec);
 const fcVencidos = lista => { const now=Date.now(); return lista.filter(c=>st.fc[c.id]&&st.fc[c.id].due<=now); };
 function fcDiaNovo(){ if(st.fcDay.d!==hoje()) st.fcDay={d:hoje(), n:0}; }
-function fcIniciar(modo){
+const fcAtiva = () => fcs && !fcs.encerrado && fcs.pos<fcs.fila.length;
+function fcSalvarSessao(){ st.fcs=fcs; salvar(); }
+function fcIniciar(modo, limite){
   fcDiaNovo();
+  if(fcAtiva() && fcs.pos>0 && !podeSubstituir("flashcards",`uma sessão de flashcards (${fcs.pos+1} de ${fcs.fila.length})`)) return false;
   const lista=fcDoFiltro();
   let fila;
-  if(modo==="novos") fila=lista.filter(c=>!st.fc[c.id]).slice(0,blocoFC()).map(c=>c.id);
+  if(modo==="novos") fila=lista.filter(c=>!st.fc[c.id]).slice(0,limite||blocoFC()).map(c=>c.id);
   else if(modo==="fracos") fila=lista.filter(c=>st.fc[c.id]).sort((a,b)=>st.fc[a.id].box-st.fc[b.id].box||st.fc[a.id].due-st.fc[b.id].due).slice(0,10).map(c=>c.id);
-  else { modo="revisao"; fila=shuffle(fcVencidos(lista)).slice(0,FC_SESS).map(c=>c.id); }
-  fcs={fila, pos:0, virado:false, ok:0, tot:0, modo};
-  render(); window.scrollTo(0,0);
+  else { modo="revisao";
+    fila=fcVencidos(lista).sort((a,b)=>st.fc[a.id].box-st.fc[b.id].box||st.fc[a.id].due-st.fc[b.id].due)
+      .slice(0,limite||FC_SESS).map(c=>c.id); }
+  if(!fila.length){ msg="Nada para revisar aqui agora."; render(); return false; }
+  fcs={fila, pos:0, virado:false, ok:0, tot:0, modo, encerrado:false, primeiros:{}};
+  msg=""; fcSalvarSessao(); render(); window.scrollTo(0,0); return true;
 }
 function fcResponder(nota){
   const id=fcs.fila[fcs.pos], now=Date.now(), existente=st.fc[id];
   const nova=!existente, pratica=!!existente && existente.due>now;
   const c=existente||{box:0,due:0,n:0};
+  const primeiraVezNaSessao = !(fcs.primeiros && fcs.primeiros[id]);
+  if(primeiraVezNaSessao){ fcs.primeiros=fcs.primeiros||{}; fcs.primeiros[id]=nota; }
   c.n++;
   if(nota===0 && fcs.fila.slice(fcs.pos+1).filter(x=>x===id).length<1) fcs.fila.splice(Math.min(fcs.pos+4,fcs.fila.length),0,id);
   if(pratica){
     /* Prática não sobe caixa nem empurra o vencimento; errar antecipa a revisão. */
     if(nota===0) c.due=Math.min(c.due, now+INT[0]);
-    else if(nota===2) fcs.ok++;
+    else if(nota===2 && primeiraVezNaSessao) fcs.ok++;
   }
   else if(nota===0){ c.box=0; c.due=now+INT[0]; }
   else if(nota===1){ c.box=Math.max(1,Math.min(5,c.box)); c.due=now+INT[c.box]; }
-  else { c.box=Math.min(5,c.box+1); c.due=now+INT[c.box]; fcs.ok++; }
-  st.fc[id]=c; fcs.tot++; if(nova){ fcDiaNovo(); st.fcDay.n++; }
-  tocaSequencia(); fcs.pos++; fcs.virado=false; salvar(); render();
+  else { c.box=Math.min(5,c.box+1); c.due=now+INT[c.box]; if(primeiraVezNaSessao) fcs.ok++; }
+  st.fc[id]=c; if(primeiraVezNaSessao) fcs.tot++;
+  if(nova){ fcDiaNovo(); st.fcDay.n++; } else if(!pratica && primeiraVezNaSessao) creditarMeta(0.25);
+  tocaSequencia(); fcs.pos++; fcs.virado=false; fcSalvarSessao(); render();
 }
 /* Vira sem redesenhar a tela, para a animação de virada rodar no próprio cartão. */
 function fcVirar(){
@@ -797,6 +991,7 @@ function fcVirar(){
   carta.querySelector(".fc-frente").setAttribute("aria-hidden",fcs.virado);
   carta.querySelector(".fc-verso").setAttribute("aria-hidden",!fcs.virado);
   const r=document.querySelector("#vf .fc-resp"); if(r) r.hidden=!fcs.virado;
+  fcSalvarSessao();
 }
 function flashcards(){
   const el=$("vf");
@@ -804,7 +999,7 @@ function flashcards(){
     const c=FC.find(x=>x.id===fcs.fila[fcs.pos]);
     const ctx=c.c||c.g.replace(/\s*\((versão atual|aparecem em materiais de estudo)\)/,"");
     const dica=c.s===7?"Qual produto?":"O que é?";
-    el.innerHTML=`<div class="card"><div class="qtopo"><span class="note">${fcs.pos+1} de ${fcs.fila.length}</span><button class="btn g sm fechar" id="fcFim" aria-label="Encerrar flashcards">✕</button></div>
+    el.innerHTML=`<div class="card"><div class="qtopo"><span class="note">${fcs.pos+1} de ${fcs.fila.length}</span><span><button class="btn g sm" id="fcPausa">Pausar</button> <button class="btn g sm" id="fcFim">Encerrar</button></span></div>
       <div class="bar"><i style="width:${Math.round(fcs.pos/fcs.fila.length*100)}%"></i></div>
       <div class="fc s${c.s===7?4:c.s}${fcs.virado?" virado":""}" id="fcCarta" role="button" tabindex="0" aria-pressed="${fcs.virado}" aria-label="${fcs.virado?"Verso. Toque para ver a frente":"Frente. Toque para virar"}">
         <div class="fc-in">
@@ -816,17 +1011,22 @@ function flashcards(){
     const carta=$("fcCarta");
     carta.onclick=fcVirar;
     el.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>fcResponder(+b.dataset.n));
-    $("fcFim").onclick=()=>{ fcs.pos=fcs.fila.length; render(); };
+    $("fcPausa").onclick=()=>{ msg="Flashcards pausados. Continue de onde parou quando voltar."; fcSalvarSessao(); aba("s"); window.scrollTo(0,0); };
+    $("fcFim").onclick=()=>{ const b=$("fcFim");
+      if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Encerrar mesmo?"; return; }
+      fcs.encerrado=true; fcs.pos=fcs.fila.length; fcSalvarSessao(); render(); };
     return;
   }
   fcDiaNovo();
   const lista=fcDoFiltro(), dev=fcVencidos(lista).length, vistos=lista.filter(c=>st.fc[c.id]).length, dom=lista.filter(c=>st.fc[c.id]&&st.fc[c.id].box>=3).length;
   const naoVistos=lista.length-vistos, meta=metaFC(), feitas=st.fcDay.n, metaOk=meta>0&&feitas>=meta;
   const botoes=[];
-  if(dev) botoes.push(`<button class="btn" id="fcRev">Revisar vencidos${dev>FC_SESS?` (primeiros ${FC_SESS})`:""}</button>`);
+  if(dev) botoes.push(`<button class="btn" id="fcRev">Revisar vencidos${dev>FC_SESS?` (${FC_SESS} mais críticos)`:""}</button>`);
+  if(dev>10) botoes.push(`<button class="btn g" id="fcRev10">Sessão curta (10)</button>`);
   if(naoVistos) botoes.push(`<button class="btn${dev?" g":""}" id="fcNovos">${metaOk?`Continuar com +${Math.min(blocoFC(),naoVistos)} termos novos`:meta?`Aprender termos novos (faltam ${Math.min(meta-feitas,naoVistos)} da meta)`:"Aprender termos novos"}</button>`);
   if(vistos) botoes.push(`<button class="btn g" id="fcFracos">Revisar os mais fracos</button>`);
-  el.innerHTML=`<div class="card">${fcs&&fcs.tot?`<p class="note">Sessão concluída: ${fcs.ok} de ${fcs.tot} na primeira.</p>`:""}<h2>Flashcards</h2>
+  el.innerHTML=`<div class="card">${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}${fcs&&fcs.tot?`<p class="note">${fcs.encerrado?"Sessão encerrada":"Sessão concluída"}: ${fcs.ok} de ${fcs.tot} na primeira tentativa.</p>`:""}<h2>Flashcards</h2>
+    ${dev>FC_SESS?`<p><b>${dev} flashcards vencidos</b> ≈ ${Math.ceil(dev/FC_SESS)} sessões de ${FC_SESS}. Hoje, os mais críticos; o resto entra nos próximos dias, sem culpa.</p>`:""}
     <p class="note">${FC.length} termos do glossário: o termo na frente, a explicação no verso. Revisão espaçada, como no treino.</p>
     <div class="meta" id="fcSecs">${[0,1,2,3,4,5,6,7].map(k=>`<button class="chip ${fcSec===k?"y":""}" data-fs="${k}" aria-pressed="${fcSec===k}" style="min-height:44px;cursor:pointer">${k===0?"Todas":k===7?"Qual produto":"Seção "+k}</button>`).join("")}</div>
     <p>${dev} para revisar · ${naoVistos} não vistos${meta?` · meta de ${meta} novos hoje (${Math.min(feitas,meta)} de ${meta})`:" · ritmo livre, sem meta"} · ${dom} de ${lista.length} dominados</p>
@@ -834,22 +1034,50 @@ function flashcards(){
     ${feitas>=80?`<p class="note">Você já fez ${feitas} termos novos hoje. Pausa também consolida; continuar é escolha sua.</p>`:""}
     <div class="row">${botoes.join("")}</div></div>`;
   el.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{ fcSec=+b.dataset.fs; render(); });
-  const liga=(id,modo)=>{ const e=$(id); if(e) e.onclick=()=>fcIniciar(modo); };
-  liga("fcRev","revisao"); liga("fcNovos","novos"); liga("fcFracos","fracos");
+  const liga=(id,modo,lim)=>{ const e=$(id); if(e) e.onclick=()=>fcIniciar(modo,lim); };
+  liga("fcRev","revisao"); liga("fcRev10","revisao",10); liga("fcNovos","novos"); liga("fcFracos","fracos");
+}
+
+/* Cartão único de retomada: interrupção vira pausa, nunca perda. */
+function continuarHTML(){
+  const itens=[];
+  if(sessaoAtiva()) itens.push(["t",`Treino: questão ${Math.min(st.tr.pos+1,st.tr.base||st.tr.fila.length)} de ${st.tr.base||st.tr.fila.length}`]);
+  if(fcAtiva()) itens.push(["f",`Flashcards: cartão ${fcs.pos+1} de ${fcs.fila.length}`]);
+  if(st.dq && !st.dq.encerrado && st.dq.pos<st.dq.fila.length) itens.push(["d",`Pares parecidos: situação ${st.dq.pos+1} de ${st.dq.fila.length}`]);
+  if(st.pv && !st.pv.fim) itens.push(["x","Prova em andamento (o relógio continua correndo)"]);
+  if(st.mc && st.mi[st.mc] && !st.mi[st.mc].falhou && st.mi[st.mc].pos<(M.find(m=>m.id===st.mc)?.p.length||0))
+    itens.push(["m",`Missão: ${esc(M.find(m=>m.id===st.mc).nome)}`]);
+  if(!itens.length) return "";
+  return `<div class="card"><h3>Continuar de onde parou</h3>${itens.map(([k,t])=>
+    `<button class="lin" data-continuar="${k}"><span><b>${t}</b></span><span class="seta" aria-hidden="true">›</span></button>`).join("")}</div>`;
+}
+function ligarContinuar(el){
+  el.querySelectorAll("[data-continuar]").forEach(b=>b.onclick=()=>{ msg=""; aba(b.dataset.continuar); window.scrollTo(0,0); });
 }
 
 /* ---------- Estudar ---------- */
 function estudar(){
   diaNovo();
-  const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct||x.s-y.s)[0];
-  const temaFraco=(()=>{ const cs=st.card, qs=Q.map((_,i)=>i).filter(i=>Q[i].s===fraca.s); const ts=[...new Set(qs.map(i=>T[i]))];
-    return ts.map(t=>{ const ti=qs.filter(i=>T[i]===t); return [t, ti.filter(i=>cs[i]&&cs[i].box>=3).length/ti.length]; }).sort((a,b)=>a[1]-b[1])[0][0]; })();
-  const ti=Q.map((_,i)=>i).filter(i=>T[i]===temaFraco);
-  const td=ti.filter(i=>st.card[i]&&st.card[i].box>=3).length;
-  const minutos=Math.max(1,Math.round(ti.length*0.6));
-  const meta=metaQ(), metaOk=meta>0&&st.day.n>=meta;
-  const sub=meta?(metaOk?`Estudar, sem teto. Meta de hoje cumprida (${st.day.n} novas). Continue quando quiser.`
-    :`Estudar, sem teto. Meta de hoje: ${meta} novas (${Math.min(st.day.n,meta)} de ${meta}).`)
+  const dev=pendentes().length;
+  const vistas=Object.keys(st.card).length;
+  /* Tópico fraco só com dados suficientes; sem dados, é "comece por aqui",
+     nunca um diagnóstico inventado. */
+  const temaFraco=(()=>{
+    const candidatos=[];
+    [...new Set(T)].forEach(t=>{ const ti=Q.map((_,i)=>i).filter(i=>T[i]===t);
+      const vs=ti.filter(i=>st.card[i]), dom=ti.filter(i=>st.card[i]&&st.card[i].box>=3).length;
+      const fracas=ti.filter(i=>st.card[i]&&st.card[i].box<2).length;
+      if(vs.length>=2) candidatos.push({t,ti,dom,score:(fracas*2+(vs.length-dom)+(ti.length-vs.length)*0.5)/ti.length}); });
+    candidatos.sort((a,b)=>b.score-a.score);
+    if(candidatos.length) return {...candidatos[0], diagnostico:true};
+    const t=T[Q.findIndex(q=>q.s===1)], ti=Q.map((_,i)=>i).filter(i=>T[i]===t);
+    return {t,ti,dom:0,diagnostico:false};
+  })();
+  const ti=temaFraco.ti, td=temaFraco.dom;
+  const minutos=Math.max(1,Math.round(Math.min(ti.length,SESS)*0.6));
+  const meta=metaQ(), metaOk=meta>0&&metaFeitas()>=meta;
+  const sub=meta?(metaOk?`Estudar, sem teto. Meta de hoje cumprida (${metaFeitas()} de ${meta}). Continue quando quiser.`
+    :`Estudar, sem teto. Meta de hoje: ${meta} (${Math.min(metaFeitas(),meta)} de ${meta}, revisão conta com crédito parcial).`)
     :"Estudar, sem teto, no seu ritmo.";
   const fcDev=fcVencidos(FC).length;
   const feitas=M.filter(m=>st.mi[m.id]&&st.mi[m.id].fins>0).length;
@@ -860,19 +1088,30 @@ function estudar(){
     ["m",`${feitas}/${M.length}`,"Missões",feitas>=M.length?"Casos concluídos · refaça quando quiser":"Casos de empresa para decidir."],
     ["q",Q.length,"Questões",`Todas, em ordem de seção · ${dom} dominadas`]
   ];
-  $("vs").innerHTML=`<div class="card"><h2>Estudar</h2><p class="note">${esc(sub)}</p>
-    <button class="est-prox" id="estProx" aria-label="Treinar ${esc(temaFraco)}: ${ti.length} questões, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}">
+  const proxHTML = dev
+    ? `<button class="est-prox" id="estProx" aria-label="Revisar ${Math.min(dev,SESS)} questões vencidas">
       <span class="est-rot">Próximo passo</span>
-      <span class="est-tit">Treinar ${esc(temaFraco)}</span>
-      <span class="est-sub">${td>=ti.length?"Para manter o domínio":"Seu tópico mais fraco agora"}. ${ti.length} ${ti.length===1?"questão":"questões"}, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}.</span>
+      <span class="est-tit">Revisar ${Math.min(dev,SESS)} vencidas</span>
+      <span class="est-sub">${dev>SESS?`${dev} vencidas no total ≈ ${Math.ceil(dev/SESS)} sessões; hoje, as mais críticas, o resto nos próximos dias sem culpa.`:"As que estão perto de ser esquecidas."} Cerca de ${Math.max(1,Math.round(Math.min(dev,SESS)*0.6))} min.</span>
+      <span class="est-meta">${dev} ${dev===1?"revisão vencida":"revisões vencidas"}</span></button>`
+    : `<button class="est-prox" id="estProx" aria-label="Treinar ${esc(temaFraco.t)}: ${ti.length} questões, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}">
+      <span class="est-rot">Próximo passo</span>
+      <span class="est-tit">${temaFraco.diagnostico?`Treinar ${esc(temaFraco.t)}`:`Comece por aqui: ${esc(temaFraco.t)}`}</span>
+      <span class="est-sub">${temaFraco.diagnostico?(td>=ti.length?"Para manter o domínio":"Seu tópico mais fraco agora, pelos seus erros"):"Primeiro tópico da Seção 1, em ordem"}. ${ti.length} ${ti.length===1?"questão":"questões"}, cerca de ${minutos} ${minutos===1?"minuto":"minutos"}.</span>
       <span class="est-bar" role="img" aria-label="${td} de ${ti.length} dominadas neste tópico"><i style="width:${ti.length?Math.round(td/ti.length*100):0}%"></i></span>
-      <span class="est-meta">${td} de ${ti.length} dominadas neste tópico</span>
-    </button>
+      <span class="est-meta">${td} de ${ti.length} dominadas neste tópico</span></button>`;
+  $("vs").innerHTML=continuarHTML()+`<div class="card"><h2>Estudar</h2><p class="note">${esc(sub)}</p>
+    ${proxHTML}
     <button class="linkb est-topicos" id="estTopicos">Ver todos os tópicos ›</button>
     <div class="est-grid">${cartoes.map(([k,num,t,estado])=>`<button class="est-card" data-ir="${k}"><span class="est-num">${esc(num)}</span><span class="est-nome">${t}</span><span class="est-estado">${esc(estado)}</span></button>`).join("")}
       <button class="est-card est-largo" data-ir="g"><span class="est-largo-txt"><span class="est-nome">Glossário</span><span class="est-estado">Busca por termo</span></span><span class="seta" aria-hidden="true">›</span></button>
     </div></div>`;
-  $("estProx").onclick=()=>{ msg=""; iniciarTreino("topico", ti); aba("t"); window.scrollTo(0,0); };
+  ligarContinuar($("vs"));
+  $("estProx").onclick=()=>{ msg="";
+    const ok = dev ? iniciarTreino("revisao")
+      : (!temaFraco.diagnostico && !vistas) ? iniciarTreino("novas")
+      : iniciarTreino("topico", ti);
+    if(ok){ aba("t"); window.scrollTo(0,0); } };
   $("estTopicos").onclick=()=>{ msg=""; aba("o"); window.scrollTo(0,0); };
   $("vs").querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{ msg=""; aba(b.dataset.ir); window.scrollTo(0,0); });
 }
@@ -884,33 +1123,76 @@ function dominioGeral(){ return Math.round(Object.values(st.card).filter(c=>c.bo
 function inicio(){
   diaNovo();
   const el=$("vi");
+  const novoUsuario=!temProgresso(st);
+  /* Primeiro acesso: três perguntas puláveis e um clique até a primeira questão. */
+  if(novoUsuario && !st.cfg.onb){
+    const opt=(grupo,valor,rot)=>`<button class="btn ${onbSel[grupo]===valor?"":"g"} sm" data-onb="${grupo}:${valor}" aria-pressed="${onbSel[grupo]===valor}">${rot}</button>`;
+    el.innerHTML=`<div class="card"><h2>Cloud Digital Leader, sem conta</h2>
+      <p>Guia de prova de agosto de 2026: transformação digital, dados, IA, infraestrutura, segurança e operações. ${Q.length} questões com explicação, revisão espaçada e simulado. O progresso fica salvo neste navegador.</p>
+      <p class="pq">Você já estudou para o CDL?</p>
+      <div class="row" style="justify-content:flex-start">${opt("nivel","nunca","Nunca estudei")}${opt("nivel","ja","Já estudei um pouco")}${opt("nivel","explorando","Só explorando")}</div>
+      <p class="pq">Quanto tempo por dia?</p>
+      <div class="row" style="justify-content:flex-start">${opt("ritmo","leve","Uns 5 min")}${opt("ritmo","normal","Uns 15 min")}${opt("ritmo","intensivo","Uns 30 min")}${opt("ritmo","livre","Sem meta")}</div>
+      <label class="campo">Data da prova (opcional)<input type="date" id="onbProva" value="${esc(st.cfg.prova)}"></label>
+      <p class="note">A meta do dia é recomendação, não teto: batida a meta, você continua aprendendo quando quiser. Dá para mudar tudo depois em Eu.</p>
+      <div class="row"><button class="btn" id="onbComecar">Começar agora</button>
+      <button class="btn g" id="onbPular">Pular e só explorar</button></div>
+      ${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}</div>`;
+    el.querySelectorAll("[data-onb]").forEach(b=>b.onclick=()=>{ const [g,v]=b.dataset.onb.split(":"); onbSel[g]=v; render(); });
+    $("onbPular").onclick=()=>{ st.cfg.onb=true; msg=""; salvar(); render(); };
+    $("onbComecar").onclick=()=>{
+      const d=$("onbProva").value;
+      if(d && !dataValida(d)){ msg="Essa data não existe no calendário; confira o dia e o mês."; render(); return; }
+      st.cfg.onb=true; st.cfg.nivel=onbSel.nivel||"explorando"; st.cfg.ritmo=onbSel.ritmo||"normal";
+      st.cfg.prova=d||""; msg=""; salvar();
+      if(iniciarTreino("novas")){ aba("t"); window.scrollTo(0,0); }
+    };
+    return;
+  }
   const dom=Object.values(st.card).filter(c=>c.box>=3).length;
   const aprendendo=Object.keys(st.card).length-dom;
   const dev=pendentes().length, naoVistas=Q.filter((_,i)=>!st.card[i]).length;
-  const meta=metaQ(), metaOk=meta>0&&st.day.n>=meta;
-  const emTreino=st.tr&&st.tr.pos<st.tr.fila.length;
+  const fcDev=fcVencidos(FC).length;
+  const meta=metaQ(), feitas=metaFeitas(), metaOk=meta>0&&feitas>=meta;
+  const emTreino=sessaoAtiva();
   const feita=m=>!!(st.mi[m.id]&&st.mi[m.id].fins>0), mProx=M.find(m=>!feita(m));
   const secs=secaoStats(), fraca=secs.slice().sort((x,y)=>x.pct-y.pct)[0];
-  const passos=[
-    {t:dev?`Revisar ${dev} ${dev===1?"questão vencida":"questões vencidas"}`:"Revisões em dia", sub:dev?"As que estão perto de ser esquecidas":"Nenhuma revisão vencida agora", ok:!dev, go:"t"},
-    {t:meta?`Meta de hoje: ${meta} questões novas`:"Aprender questões novas",
-     sub:!naoVistas?"Você já viu todas as questões":metaOk?`Meta cumprida (${st.day.n} novas hoje) · continuar com +${Math.min(blocoQ(),naoVistas)} quando quiser`:meta?`${st.day.n} de ${meta} feitas hoje`:`${st.day.n} novas hoje · ritmo livre`,
-     ok:!naoVistas||metaOk, go:"t", pct:meta?Math.min(100,st.day.n/meta*100):undefined, continuar:metaOk&&naoVistas>0},
+  const passos=novoUsuario?[
+    {t:"Aprender suas primeiras questões", sub:"Sem conta; o progresso fica neste navegador. Dominada é a questão que você acerta com segurança mais de uma vez.", ok:false, go:"t", acao:"novas"},
+    {t:"Conhecer os flashcards", sub:`${FC.length} termos do glossário, um cartão de cada vez`, ok:false, go:"f"},
+    {t:"Ver como é a prova", sub:"Simulado com cronômetro, quando quiser", ok:false, go:"x"}
+  ]:[
+    {t:dev?`Revisar ${dev} ${dev===1?"questão vencida":"questões vencidas"}`:"Revisões em dia",
+     sub:dev?(dev>SESS?`Hoje, as ${SESS} mais críticas; o resto entra nos próximos dias, sem culpa`:"As que estão perto de ser esquecidas"):"Nenhuma revisão vencida agora",
+     ok:!dev, go:"t", acao:"revisao"},
+    {t:meta?`Meta de hoje: ${meta} questões`:"Aprender questões novas",
+     sub:!naoVistas?"Você já viu todas as questões":metaOk?`Meta cumprida (${feitas} de ${meta}) · continuar com +${Math.min(blocoQ(),naoVistas)} quando quiser`:meta?`${feitas} de ${meta} feitas hoje${st.day.cred?" (revisão conta com crédito parcial)":""}`:`${st.day.n} novas hoje · ritmo livre`,
+     ok:!naoVistas||metaOk, go:"t", acao:"novas", pct:meta?Math.min(100,feitas/meta*100):undefined, continuar:metaOk&&naoVistas>0},
+    {t:"Flashcards de hoje", sub:fcDev?`${fcDev} para revisar`:(metaFC()?`Meta de ${metaFC()} termos novos hoje (${Math.min(st.fcDay.n,metaFC())} de ${metaFC()})`:"Termos do glossário, no seu ritmo"),
+     ok:!fcDev && (!metaFC()||st.fcDay.n>=metaFC()), go:"f", acao:fcDev?"fc-revisao":"fc-novos"},
     mProx?{t:`Missão: ${mProx.nome}`, sub:`${mProx.p.length} decisões de negócio`, ok:false, go:"m"}:{t:"Treinar o ponto mais fraco", sub:fraca.n, ok:false, go:"o"}
   ];
   const cur=passos.findIndex(p=>!p.ok);
   const pv=st.pv&&!st.pv.fim;
-  const fcDev=fcVencidos(FC).length;
-  el.innerHTML=`<div class="hoje-topo"><div class="linha note"><span>${dom} de ${Q.length} dominadas · ${aprendendo} aprendendo</span><span>${st.xp} XP · ${st.sq.n} ${st.sq.n===1?"dia seguido":"dias seguidos"}</span></div>
-      <div class="tr" role="img" aria-label="${dominioGeral()}% das questões dominadas"><i style="width:${dominioGeral()}%"></i></div></div>
-    <h2 class="hoje-h">Hoje</h2>
-    <ol class="passos">${passos.map((p,j)=>{ const atual=j===cur;
-      return `<li class="${p.ok?"feito":atual?"atual":""}"><span class="pn" aria-hidden="true">${p.ok?"✓":j+1}</span><div class="pt"><b>${esc(p.t)}</b><span class="note">${esc(p.sub)}</span>${atual&&p.pct!==undefined?`<div class="tr"><i style="width:${p.pct}%"></i></div>`:""}${atual?`<button class="btn" data-hoje="${p.go}">${p.go==="t"&&emTreino?"Continuar":"Começar"}</button>`:p.continuar?`<button class="btn g" data-hoje="${p.go}">Continuar aprendendo</button>`:""}</div></li>`; }).join("")}</ol>
-    ${fcDev?`<button class="lin" data-hoje="f"><span><b>Flashcards</b><small>${fcDev} para revisar hoje</small></span><span class="seta" aria-hidden="true">›</span></button>`:""}
+  const backupVelho = temProgresso(st) && st.xp>=100 &&
+    (!st.backupEm || (Date.now()-new Date(st.backupEm+"T12:00:00"))>30*DIA);
+  el.innerHTML=(novoUsuario?"":`<div class="hoje-topo"><div class="linha note"><span>${dom} de ${Q.length} dominadas · ${aprendendo} aprendendo</span><span>${st.xp} XP · ${st.sq.n} ${st.sq.n===1?"dia seguido":"dias seguidos"}${st.sq.best>st.sq.n?` · melhor: ${st.sq.best}`:""}</span></div>
+      <div class="tr" role="img" aria-label="${dominioGeral()}% das questões dominadas"><i style="width:${dominioGeral()}%"></i></div></div>`)
+    +`<h2 class="hoje-h">Hoje</h2>${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}`
+    +continuarHTML()
+    +`<ol class="passos">${passos.map((p,j)=>{ const atual=j===cur;
+      return `<li class="${p.ok?"feito":atual?"atual":""}"><span class="pn" aria-hidden="true">${p.ok?"✓":j+1}</span><div class="pt"><b>${esc(p.t)}</b><span class="note">${esc(p.sub)}</span>${atual&&p.pct!==undefined?`<div class="tr"><i style="width:${p.pct}%"></i></div>`:""}${atual?`<button class="btn" data-hoje="${p.go}" data-acao="${p.acao||""}">${p.go==="t"&&emTreino?"Continuar":"Começar"}</button>`:p.continuar?`<button class="btn g" data-hoje="${p.go}" data-acao="${p.acao||""}">Continuar aprendendo</button>`:""}</div></li>`; }).join("")}</ol>
+    ${backupVelho?`<button class="lin" data-hoje="p"><span><b>Faça uma cópia do seu progresso</b><small>${st.backupEm?"A última cópia tem mais de 30 dias":"Você ainda não fez uma cópia"} · trocar de aparelho sem cópia perde o progresso</small></span><span class="seta" aria-hidden="true">›</span></button>`:""}
     <div class="card prova-card"><div class="linha"><b>Fazer a prova</b><span class="note">quando quiser</span></div>
-      <p class="note">${pv?"Você tem uma prova em andamento.":`Domínio geral: <b>${dominioGeral()}%</b>. A prova está sempre liberada.`}</p>
+      <p class="note">${pv?"Você tem uma prova em andamento. O relógio continua correndo.":`Domínio geral: <b>${dominioGeral()}%</b>. A prova está sempre liberada.`}</p>
       <button class="btn g" data-hoje="x">${pv?"Voltar para a prova":"Escolher formato e começar"}</button></div>`;
-  el.querySelectorAll("[data-hoje]").forEach(b=>b.onclick=()=>{ msg=""; aba(b.dataset.hoje); window.scrollTo(0,0); });
+  ligarContinuar(el);
+  el.querySelectorAll("[data-hoje]").forEach(b=>b.onclick=()=>{
+    const acao=b.dataset.acao; msg="";
+    if(acao==="revisao"||acao==="novas"){ if(iniciarTreino(acao)){ aba("t"); window.scrollTo(0,0); } return; }
+    if(acao==="fc-revisao"||acao==="fc-novos"){ aba("f"); fcIniciar(acao==="fc-revisao"?"revisao":"novos"); return; }
+    aba(b.dataset.hoje); window.scrollTo(0,0);
+  });
 }
 
 /* ---------- Abas e rotas ---------- */
@@ -961,7 +1243,10 @@ function rotaAtual(){
   return {tab:ROTA_TAB[m[1]], questao:m[2]?Math.max(0,Math.min(Q.length-1,+m[2]-1)):null};
 }
 GRUPOS.forEach(k=>$("g"+k).onclick=()=>{ msg=""; aba(PRIMEIRA[k]); window.scrollTo(0,0); });
-$("voltaEst").onclick=()=>{ msg=""; aba("s"); window.scrollTo(0,0); };
+$("voltaEst").onclick=()=>{ msg="";
+  /* Voltar volta: se a entrada anterior do histórico é Estudar, usa o histórico. */
+  if(history.state && history.state.aba && history.state.aba!=="s" && rotaAtual()){ history.back(); return; }
+  aba("s"); window.scrollTo(0,0); };
 addEventListener("popstate",()=>{
   const r=rotaAtual(); if(!r) return;
   if(r.tab==="q"&&r.questao!==null){ st.idx=r.questao; tmp=[]; salvar(); }
@@ -979,8 +1264,28 @@ document.addEventListener("keydown",e=>{
 
 const salvo=carregar(); if(salvo) st=salvo;
 for(const i in st.ans) vista[i]=st.ans[i];
+fcs=st.fcs||null;
+/* Outra aba estudando ao mesmo tempo: adota o progresso mais novo em vez de
+   sobrescrever o trabalho da outra aba ao salvar. */
+addEventListener("storage",e=>{
+  if(e.key!==KEY || !e.newValue || salvarBloqueado) return;
+  try{ const obj=JSON.parse(e.newValue);
+    if(objetoPuro(obj) && obj.v===3){ const n=limpar(obj);
+      if(n && JSON.stringify(n)!==JSON.stringify(st)){
+        st=n; vista={}; for(const i in st.ans) vista[i]=st.ans[i]; fcs=st.fcs||null; tmp=[];
+        msg="Progresso atualizado de outra aba."; render();
+      } }
+  }catch(err){}
+});
+/* Pede ao navegador para não apagar os dados do site por falta de uso. */
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+if(salvarBloqueado) mostrarAvisoSalvar(msg||"Há um progresso guardado que não vou sobrescrever sem você decidir.",
+  [["avisoBaixarQuarentena","Baixar a cópia guardada"],["avisoComecarZero","Começar do zero neste aparelho"]]);
+else if(!salvar()){ /* salvar() já mostrou o aviso fixo */ }
 const rota=rotaAtual();
 if(rota){ if(rota.tab==="q"&&rota.questao!==null){ st.idx=rota.questao; salvar(); } aba(rota.tab,{push:false}); sincronizarURL(rota.tab,true); }
 else if(st.pv && !st.pv.fim){ msg="Você tem uma prova em andamento na aba Prova."; aba("x",{push:false}); sincronizarURL("x",true); }
-else { if(st.tr && st.tr.pos<st.tr.fila.length && !msg) msg="Continuando o treino de onde você parou."; const andando=st.tr && st.tr.pos<st.tr.fila.length; aba(andando?"t":"i",{push:false}); sincronizarURL(andando?"t":"i",true); }
+else { const andando=sessaoAtiva();
+  if(andando && !msg) msg="Continuando o treino de onde você parou.";
+  aba(andando?"t":"i",{push:false}); sincronizarURL(andando?"t":"i",true); }
 }

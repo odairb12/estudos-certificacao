@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulado de estudo CDL</title>
 <meta name="claude:search" content="Treino de estudo para a certificação Google Cloud Digital Leader, organizado pelas seis seções do guia de prova de agosto de 2026. A pessoa faz um treino diário com revisão espaçada e confiança em três níveis, revisa flashcards do glossário, treina pares de serviços parecidos, resolve missões de negócio, simula a prova com cronômetro e consulta o glossário. O progresso fica salvo no navegador. Visual escuro, com barra inferior de quatro áreas.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -141,7 +141,7 @@ input[type=search]:focus{outline:0;border-color:var(--ink)}input[type=search]::p
 .gi .at{color:var(--mut);font-size:13.5px}
 .sw{display:flex;align-items:center;gap:10px;font-size:13.5px;min-height:38px;color:var(--ink)}
 .sw input{width:16px;height:16px;accent-color:var(--ink)}
-textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:12px;background:transparent;font-size:14px}
+textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:12px;background:transparent;font-size:16px}
 
 /* apostas, advogado, carreira, cartas, relâmpago, amigo */
 .pts{font-size:13px;font-weight:500;margin-left:8px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -427,6 +427,8 @@ details.outras summary{cursor:pointer;color:var(--mut);font-size:14px;min-height
   <h1>Cloud Digital Leader</h1>
 </div></header>
 <main class="wrap">
+  <div id="avisoSalvar" class="card" role="alert" hidden></div>
+  <noscript><div class="card"><h2>Este site precisa de JavaScript</h2><p>O treino, a revisão espaçada e o progresso salvo neste navegador dependem de JavaScript. Ative-o nas configurações do navegador e recarregue a página; seu progresso guardado não é apagado por isso.</p></div></noscript>
   <button class="voltar-est" id="voltaEst" type="button" hidden>← Estudar</button>
   <section id="vi" class="view hide" aria-label="Hoje" tabindex="-1"></section>
   <section id="vt" class="view hide" aria-label="Treino" tabindex="-1"></section>
@@ -462,6 +464,6 @@ details.outras summary{cursor:pointer;color:var(--mut);font-size:14px;min-height
 <script src="/cdl/visual.js?v=10"></script>
 <script src="/cdl/termos.js?v=1"></script>
 <script src="/cdl/flashcards.js?v=2"></script>
-<script src="/cdl/app.js?v=19"></script>
+<script src="/cdl/app.js?v=20"></script>
 </body>
 </html>
