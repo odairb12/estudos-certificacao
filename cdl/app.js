@@ -278,7 +278,8 @@ function questaoHTML0(i, a, sel){
                  : a.ok ? (a.conf===2?"Acertou no chute: a questão volta logo.":a.conf===0?"Acertou com segurança.":"Acertou. Volta em alguns dias.")
                  : (a.conf===0?"Errou com certeza: sinal de conceito trocado.":"Errou. A questão volta daqui a pouco.");
   h+=`<div class="ver ${a.ok&&a.conf!==2?"ok":"no"}">${selo(a.ok,a.conf)}<span>${t}</span></div>`;
-  if(!a.ok && !desafio) h+=`<div class="row" style="margin-top:4px"><button class="btn g sm" data-gloss="${esc(T[i])}">Ver «${esc(T[i])}» no glossário</button></div>`;
+  if(!a.ok && !desafio){ const g=termoNoGlossario(i);
+    h+=`<div class="row" style="margin-top:4px"><button class="btn g sm" data-gloss="${esc(g)}" data-sec="${Q[i].s}">Ver ${g?`«${esc(g)}»`:`os termos da Seção ${Q[i].s}`} no glossário</button></div>`; }
   if(desafio){
     const al=Q[i].o[a.mv.alvo][0];
     h+=`<div class="mv"><p class="pq">Por que «${al}» não serve aqui?</p>
@@ -300,7 +301,8 @@ function ligarQuestao(i, commit, a){
     render();
   });
   document.querySelectorAll(raiz+"[data-c]").forEach(b=>b.onclick=()=>commit(+b.dataset.c));
-  document.querySelectorAll(raiz+"[data-gloss]").forEach(b=>b.onclick=()=>{ aba("g"); const inp=$("busca"); if(inp){ inp.value=b.dataset.gloss; glossario(); } window.scrollTo(0,0); });
+  document.querySelectorAll(raiz+"[data-gloss]").forEach(b=>b.onclick=()=>{ const termo=b.dataset.gloss; filtro=termo?0:+b.dataset.sec;
+    aba("g"); const inp=$("busca"); if(inp){ inp.value=termo; glossario(); } window.scrollTo(0,0); });
   document.querySelectorAll(raiz+"[data-m]").forEach(b=>b.onclick=()=>{
     const m=+b.dataset.m; a.mv.pick=m;
     if(m!==-1){ st.mo.t++; if(m===a.mv.alvo) st.mo.c++; }
@@ -390,10 +392,13 @@ function treino(){
     if(!repetida && r.ok && conf!==2) tr.ok++;
     if(!repetida && r.ok && conf===2) tr.ch++;
     if(!r.ok || conf===2){ const depois=tr.fila.slice(tr.pos+1).filter(x=>x===i).length;
-      if(depois<2){ tr.fila.splice(Math.min(tr.pos+4,tr.fila.length),0,i); tr.rep=(tr.rep||0)+1; st.ord[i]=shuffle([...Q[i].o.keys()]); } }
+      if(depois<2){ tr.fila.splice(Math.min(tr.pos+4,tr.fila.length),0,i); tr.rep=(tr.rep||0)+1; } }
     tmp=[]; salvar(); render();
   }, a);
-  const p=$("proxTr"); if(p) p.onclick=()=>{ tr.pos++; tr.cur=null; tmp=[]; salvar(); render(); window.scrollTo(0,0); };
+  const p=$("proxTr"); if(p) p.onclick=()=>{ tr.pos++; tr.cur=null; tmp=[];
+    /* Embaralha só quando a repetição aparece, nunca a questão que ainda está na tela. */
+    const j=tr.fila[tr.pos]; if(j!==undefined && tr.fila.slice(0,tr.pos).includes(j)) st.ord[j]=shuffle([...Q[j].o.keys()]);
+    salvar(); render(); window.scrollTo(0,0); };
   $("pausaTr").onclick=()=>{ tmp=[]; msg="Treino pausado. Continue de onde parou quando voltar."; salvar(); aba("i"); window.scrollTo(0,0); };
   $("fimTr").onclick=()=>{ const b=$("fimTr");
     if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Encerrar mesmo?"; return; }
@@ -419,7 +424,8 @@ function entregar(porTempo){
       if(!st.card[i]){ st.card[i]={box:1,due:Date.now()+DIA,n:1,ch:0,er:0}; creditarMeta(0.5); }
       if(sel.length===Q[i].k && !st.ans[i]) st.ans[i]={sel:[...sel],ok:true,conf:null,pts:0,pratica:false,rep:false};
     }
-    else { const k=st.card[i]||{box:0,due:0,n:0,ch:0,er:0}; k.box=0; k.due=Date.now(); k.er++; k.n++; st.card[i]=k; } });
+    /* Em branco conta na nota, mas não vira revisão: a questão não foi tentada. */
+    else if(sel.length){ const k=st.card[i]||{box:0,due:0,n:0,ch:0,er:0}; k.box=0; k.due=Date.now(); k.er++; k.n++; st.card[i]=k; } });
   tocaSequencia();
   const pct=Math.round(ok/pv.ids.length*100);
   pv.fim={t:Date.now(), ok, pct, sec, tempo:Math.min(Date.now()-pv.ini, pv.dur), porTempo:!!porTempo}; anunciar(`Prova entregue. ${ok} de ${pv.ids.length} certas, ${pct} por cento.`);
@@ -436,7 +442,7 @@ function prova(){
       <div class="prontidao"><span>Domínio geral</span><b>${dg}%</b></div><div class="tr"><i style="width:${dg}%"></i></div>
       <p class="note">${dg<100&&fraca&&Object.keys(st.card).length>=20?`Ponto mais fraco: ${esc(fraca.n)}. `:""}Isso não bloqueia a prova; serve para você saber o que esperar.</p>
       <fieldset class="fmts"><legend class="pq">Formato</legend>${Object.entries(PROVAS).map(([k,P])=>`<label class="fmt-op"><input type="radio" name="fmtPv" value="${k}" ${k===fmt?"checked":""}><span><b>${P.nome}</b><small>${Object.values(P.n).reduce((x,y)=>x+y,0)} questões · ${P.min} min${k==="c"?" · pesos do exame":" · para sentir o formato"}</small></span></label>`).join("")}</fieldset>
-      <ul class="regras"><li>Sem gabarito até entregar</li><li>Dá para marcar questões e revisar antes de entregar</li><li>As erradas entram no seu treino depois, e os acertos contam na revisão</li><li><b>O relógio continua se você fechar o app; não há pausa.</b> Escolha um momento sem interrupção.</li><li>O Google não divulga nota de corte</li></ul>
+      <ul class="regras"><li>Sem gabarito até entregar</li><li>Dá para marcar questões e revisar antes de entregar</li><li>O que você errar entra no seu treino depois, e os acertos contam na revisão; em branco não entra</li><li><b>O relógio continua se você fechar o app; não há pausa.</b> Escolha um momento sem interrupção.</li><li>O Google não divulga nota de corte</li></ul>
       ${fmt==="c"&&dg<40?`<p class="note">Com o domínio atual, a prova rápida costuma render mais: sente o formato em ${PROVAS.r.min} min e sobra tempo para treinar as erradas. A completa continua liberada.</p>`:""}
       <div class="row"><button class="btn" data-pv="${fmt}">Começar prova ${PROVAS[fmt].nome.toLowerCase()}</button></div>
       ${hist.length?`<h3>Últimas provas</h3>${hist.map(h=>`<p>${new Date(h.t).toLocaleDateString("pt-BR")} · ${PROVAS[h.tipo]?PROVAS[h.tipo].nome:""}: <b>${h.pct}%</b> (${h.ok} de ${h.n})</p>`).join("")}`:`<p class="note">Nenhuma prova feita ainda.</p>`}</div>`;
@@ -479,6 +485,14 @@ function prova(){
     if(r<=0){ clearInterval(relogio); entregar(true); } },1000);
 }
 function termoDe(i,o){ const n=typeof TQ!=="undefined"&&TQ[i]?TQ[i][o]:0; return n&&TD[n]?[n,TD[n]]:null; }
+/* Entrada do glossário ligada à resposta certa; vazio quando nenhuma existe. */
+function termoNoGlossario(i){
+  const limpo=t=>normTxt(t).replace(/\s*\(.*?\)/g,"").trim(), lista=termosGlossario();
+  const certos=[...Array(Q[i].k).keys()].map(o=>termoDe(i,o)).filter(Boolean).map(t=>limpo(t[0]));
+  for(const casa of [(g,c)=>[g[0],...(g[4]||[])].map(limpo).includes(c), (g,c)=>buscaCasa(g[0],c), (g,c)=>buscaCasa(g[0]+" "+g[2],c)])
+    for(const c of certos){ const g=lista.find(g=>casa(g,c)); if(g) return g[0]; }
+  return "";
+}
 const palavras = t => new Set(normTxt(t).replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>3));
 /* "O que é" e "Nesta questão" muitas vezes dizem o mesmo: mostra só o segundo quando metade das palavras se repete. */
 const repete = (x,y) => { const a=palavras(x), b=palavras(y); if(!a.size||!b.size) return false; let n=0; a.forEach(w=>{ if(b.has(w)) n++; }); return n/Math.min(a.size,b.size)>=0.5; };
@@ -506,7 +520,8 @@ function resultadoProva(el, pv){
     h+=`<div class="rs"><span>Seção ${s}: ${S[s]}</span><span>${v[0]}/${v[1]}</span><div class="tr"><i style="width:${p}%"></i></div></div>`; }
   const fracaSec=Object.entries(f.sec).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])[0];
   const anterior=st.ph.filter(h2=>h2.tipo===pv.tipo && h2.t<f.t).slice(-1)[0];
-  h+=`<p class="note">${err.length} erradas foram para a fila do Treino do dia. Os acertos contam na revisão espaçada.</p>
+  const branco=err.filter(i=>!(pv.sel[i]||[]).length).length, erradas=err.length-branco;
+  h+=`<p class="note">${erradas?`${erradas} ${erradas===1?"errada foi":"erradas foram"}`:"Nenhuma errada foi"} para a fila do Treino do dia.${branco?` ${branco} sem resposta ${branco===1?"conta":"contam"} como erro na nota, mas não ${branco===1?"entra":"entram"} na revisão.`:""} Os acertos contam na revisão espaçada.</p>
     ${fracaSec?`<p>Próximo bloco sugerido: <b>Seção ${fracaSec[0]}: ${esc(S[fracaSec[0]])}</b> (${fracaSec[1][0]} de ${fracaSec[1][1]}).${anterior?` Na prova ${PROVAS[pv.tipo].nome.toLowerCase()} anterior foram ${anterior.pct}%; agora, ${f.pct}%.`:""} Sem nota de corte divulgada, prontidão é tendência e seção fraca subindo, não um número único.</p>`:""}
     <div class="row">${err.length?`<button class="btn" id="treinaErr">Treinar as erradas agora</button>`:""}<button class="btn g" id="novaPv">Nova prova</button><button class="btn g" id="verT">${verTodas?"Mostrar só as erradas":"Mostrar todas as questões"}</button></div></div>`;
   h+=lista.map(i=>revisaoHTML(i, pv.sel[i]||[])).join("");
@@ -1189,7 +1204,8 @@ function inicio(){
   ligarContinuar(el);
   el.querySelectorAll("[data-hoje]").forEach(b=>b.onclick=()=>{
     const acao=b.dataset.acao; msg="";
-    if(acao==="revisao"||acao==="novas"){ if(iniciarTreino(acao)){ aba("t"); window.scrollTo(0,0); } return; }
+    /* Treino pausado: "Continuar" volta a ele, sem tentar começar outro. */
+    if(acao==="revisao"||acao==="novas"){ if(sessaoAtiva()||iniciarTreino(acao)){ aba("t"); window.scrollTo(0,0); } return; }
     if(acao==="fc-revisao"||acao==="fc-novos"){ aba("f"); fcIniciar(acao==="fc-revisao"?"revisao":"novos"); return; }
     aba(b.dataset.hoje); window.scrollTo(0,0);
   });
