@@ -381,7 +381,7 @@ function treino(){
   const i=tr.fila[tr.pos], a=tr.cur;
   const reps=tr.fila.length-(tr.base||tr.fila.length);
   el.innerHTML=`<div class="card">${msg?`<p class="note" role="status">${esc(msg)}</p>`:""}<div class="qtopo"><span class="note">${Math.min(tr.pos+1,tr.base||tr.fila.length)} de ${tr.base||tr.fila.length}${reps>0?` · +${reps} ${reps===1?"repetição":"repetições"} (não contam na meta)`:""} · ${esc(T[i])}</span><span><button class="btn g sm" id="pausaTr">Pausar</button> <button class="btn g sm" id="fimTr">Encerrar</button></span></div>
-    <div class="bar"><i style="width:${Math.round(tr.pos/tr.fila.length*100)}%"></i></div>
+    <div class="bar story" style="--n:${tr.fila.length}"><i style="width:${Math.round(tr.pos/tr.fila.length*100)}%"></i></div>
     ${questaoHTML(i,a,a?a.sel:tmp)}
     ${a&&!aguardandoMotivo(a)?`<div class="row"><span></span><button class="btn" id="proxTr">Próxima →</button></div>`:""}</div>`;
   ligarQuestao(i, conf=>{
@@ -1239,7 +1239,47 @@ function render(){
       const alvo=document.querySelector(".view:not(.hide) .ver")||document.querySelector(".view:not(.hide) #proxTr,.view:not(.hide) #prox,.view:not(.hide) #miProx,.view:not(.hide) #proxDu");
       if(alvo){ if(!alvo.hasAttribute("tabindex") && alvo.tagName!=="BUTTON") alvo.setAttribute("tabindex","-1"); alvo.focus({preventScroll:true}); }
     } }
+  animarTela();
 }
+/* ---------- Navegação viva: foco, transições e gestos ---------- */
+const DOCK = {i:0,s:1,o:1,f:1,q:1,d:1,m:1,g:1,t:2,x:3,p:4};
+let ultimaTela = null, fimEntrada = 0;
+/* Em tela de responder o fundo para e escurece; a entrada anima só quando a
+   tela ou a questão muda, nunca a cada toque numa alternativa. */
+function animarTela(){
+  const provando = !!(st.pv && !st.pv.fim);
+  document.body.dataset.foco = (tab==="x"&&provando) || (tab==="t"&&sessaoAtiva()) || ["q","d","m","f"].includes(tab) ? "1" : "0";
+  const pos = tab==="t"&&st.tr ? st.tr.pos : tab==="x"&&st.pv ? st.pv.pos : tab==="q" ? st.idx : 0;
+  const antes=ultimaTela; ultimaTela={tab,pos};
+  if(!antes || (antes.tab===tab && antes.pos===pos)) return;
+  const volta = antes.tab===tab ? pos<antes.pos : DOCK[tab]<DOCK[antes.tab];
+  const v=$("v"+tab); ABAS.forEach(k=>$("v"+k).classList.remove("entra","entra-volta"));
+  void v.offsetWidth; v.classList.add(volta?"entra-volta":"entra");
+  clearTimeout(fimEntrada); fimEntrada=setTimeout(()=>v.classList.remove("entra","entra-volta"),600);
+}
+/* Arrastar: passo 1 é para a esquerda (avança), -1 para a direita (volta). */
+function deslizar(passo){
+  const clica=id=>{ const b=$(id); if(b && !b.disabled) b.click(); };
+  if(tab==="x" && st.pv && !st.pv.fim) return clica(passo>0?"pProx":"pAnt");
+  if(tab==="t" && sessaoAtiva()){ if(passo>0) clica("proxTr"); return; }
+  if(tab==="q") return ir(st.idx+passo);
+  if(["o","f","d","m","g"].includes(tab)){ if(passo<0){ aba("s"); window.scrollTo(0,0); } return; }
+  const roda=["i","s","x","p"], k=roda.indexOf(tab==="t"?"i":tab), destino=roda[k+passo];
+  if(k>=0 && destino){ msg=""; aba(destino); window.scrollTo(0,0); }
+}
+let toque = null;
+addEventListener("touchstart",e=>{ toque=null; if(e.touches.length!==1) return;
+  const t=e.touches[0], alvo=e.target;
+  /* As bordas ficam para o gesto de voltar do aparelho. */
+  if(t.clientX<24 || t.clientX>innerWidth-24) return;
+  if(!alvo.closest || !alvo.closest("main") || alvo.closest("input,textarea,select,.fc,.navw,#abas,.subabas,.painel-fundo")) return;
+  toque={x:t.clientX,y:t.clientY,q:Date.now()};
+},{passive:true});
+addEventListener("touchend",e=>{ if(!toque) return;
+  const t=e.changedTouches[0], dx=t.clientX-toque.x, dy=t.clientY-toque.y, ms=Date.now()-toque.q; toque=null;
+  if(Math.abs(dx)<70 || Math.abs(dx)<2*Math.abs(dy) || ms>700) return;
+  deslizar(dx<0?1:-1);
+},{passive:true});
 function aba(x, opcoes){
   const push=!opcoes||opcoes.push!==false;
   if(x!==tab){ tmp=[]; zeraArm=false; entArm=false; }
@@ -1247,7 +1287,9 @@ function aba(x, opcoes){
   tab=x;
   ABAS.forEach(k=>$("v"+k).classList.toggle("hide",k!==x));
   const G=GRUPO_DE[x];
-  GRUPOS.forEach(k=>$("g"+k).setAttribute("aria-current",G===k?"page":"false"));
+  /* No treino quem acende é o botão central, não o Hoje. */
+  [...GRUPOS,"j"].forEach(k=>$("g"+k).setAttribute("aria-current",(x==="t"?"j":G)===k?"page":"false"));
+  $("grupos").style.setProperty("--pos",DOCK[x]);
   $("voltaEst").hidden = G!=="t" || x==="s";
   $("modoEu").hidden = G!=="e";
   if(push) sincronizarURL(x,false);
@@ -1259,6 +1301,13 @@ function rotaAtual(){
   return {tab:ROTA_TAB[m[1]], questao:m[2]?Math.max(0,Math.min(Q.length-1,+m[2]-1)):null};
 }
 GRUPOS.forEach(k=>$("g"+k).onclick=()=>{ msg=""; aba(PRIMEIRA[k]); window.scrollTo(0,0); });
+/* Um toque para estudar: retoma o treino ou começa o que estiver mais urgente. */
+$("gj").onclick=()=>{ msg="";
+  if(!st.cfg.onb && !temProgresso(st)){ aba("i"); return; }
+  if(!sessaoAtiva()){ diaNovo();
+    if(pendentes().length) iniciarTreino("revisao");
+    else if(Q.some((_,i)=>!st.card[i])) iniciarTreino("novas"); }
+  aba("t"); window.scrollTo(0,0); };
 $("voltaEst").onclick=()=>{ msg="";
   /* Voltar volta: se a entrada anterior do histórico é Estudar, usa o histórico. */
   if(history.state && history.state.aba && history.state.aba!=="s" && rotaAtual()){ history.back(); return; }
