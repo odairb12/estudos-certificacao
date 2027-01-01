@@ -3,9 +3,9 @@
    - Arquivos versionados (?v=): cópia guardada primeiro; a versão na URL e o
      precache a cada nova versão deste arquivo garantem a atualização.
    - Demais arquivos do próprio site: cópia guardada e atualização em segundo plano. */
-const VERSAO = "estudos-v27";
+const VERSAO = "estudos-v28";
 const ARQUIVOS = [
-  "/", "/manifest.webmanifest", "/modos.css?v=10", "/modos.js?v=4", "/home.js?v=4",
+  "/", "/manifest.webmanifest", "/modos.css?v=11", "/modos.js?v=4", "/home.js?v=4",
   "/icons/icon.svg", "/icons/maskable.svg",
   "/cdl/",
   "/cdl/dados.js?v=5", "/cdl/extra.js?v=8", "/cdl/visual.js?v=10", "/cdl/termos.js?v=1", "/cdl/flashcards.js?v=2", "/cdl/app.js?v=22"
